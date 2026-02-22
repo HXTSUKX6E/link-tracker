@@ -1,3 +1,6 @@
+# Env
+*.env
+
 # Package Files #
 *.jar
 *.war
