@@ -22,7 +22,7 @@ public class HelpCommandHandler implements BotCommandHandler {
     }
 
     @Override
-    public String handle(long chatId) {
+    public String handle(long chatId, String text) {
         return registry.all().stream()
                 .sorted(Comparator.comparing(BotCommandHandler::command))
                 .map(h -> h.command() + " - " + h.description())

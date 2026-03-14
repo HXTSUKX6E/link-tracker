@@ -5,5 +5,5 @@ public interface BotCommandHandler {
 
     String description();
 
-    String handle(long chatId);
+    String handle(long chatId, String text);
 }

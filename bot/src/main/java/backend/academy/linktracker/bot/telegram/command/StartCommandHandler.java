@@ -1,5 +1,6 @@
 package backend.academy.linktracker.bot.telegram.command;
 
+import backend.academy.linktracker.bot.client.ScrapperClient;
 import backend.academy.linktracker.bot.domain.UserState;
 import backend.academy.linktracker.bot.repository.UserStateRepository;
 import lombok.RequiredArgsConstructor;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Component;
 public class StartCommandHandler implements BotCommandHandler {
 
     private final UserStateRepository repo;
+    private final ScrapperClient scrapperClient;
 
     @Override
     public String command() {
@@ -22,9 +24,10 @@ public class StartCommandHandler implements BotCommandHandler {
     }
 
     @Override
-    public String handle(long chatId) {
+    public String handle(long chatId, String text) {
         boolean first = repo.findByChatId(chatId).isEmpty();
-        repo.save(new UserState(chatId, true));
+        repo.save(UserState.idle(chatId));
+        scrapperClient.registerChat(chatId);
 
         if (first) {
             return "Добро пожаловать! Используйте /help, чтобы посмотреть доступные команды.";

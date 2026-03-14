@@ -2,9 +2,8 @@ package backend.academy.linktracker.bot.telegram.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import backend.academy.linktracker.bot.repository.InMemoryUserStateRepository;
-import backend.academy.linktracker.bot.repository.UserStateRepository;
 import java.util.List;
+import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
@@ -15,18 +14,48 @@ class CommandDispatcherTest {
 
     @BeforeEach
     void setUp() {
-        UserStateRepository repo = new InMemoryUserStateRepository();
-        CommandRegistry tmpRegistry = new CommandRegistry(providerOf(List.of()));
+        BotCommandHandler start = new BotCommandHandler() {
+            @Override
+            public String command() {
+                return "/start";
+            }
 
-        StartCommandHandler start = new StartCommandHandler(repo);
-        HelpCommandHandler help = new HelpCommandHandler(tmpRegistry);
+            @Override
+            public String description() {
+                return "start";
+            }
 
-        CommandRegistry registry = new CommandRegistry(providerOf(List.of(start, help)));
+            @Override
+            public String handle(long chatId, String text) {
+                return "Добро пожаловать";
+            }
+        };
 
-        help = new HelpCommandHandler(registry);
-        registry = new CommandRegistry(providerOf(List.of(start, help)));
+        CommandRegistry registry = getCommandRegistry(start);
 
         dispatcher = new CommandDispatcher(registry);
+    }
+
+    @NotNull
+    private static CommandRegistry getCommandRegistry(BotCommandHandler start) {
+        BotCommandHandler help = new BotCommandHandler() {
+            @Override
+            public String command() {
+                return "/help";
+            }
+
+            @Override
+            public String description() {
+                return "help";
+            }
+
+            @Override
+            public String handle(long chatId, String text) {
+                return "/start\n/help";
+            }
+        };
+
+        return new CommandRegistry(providerOf(List.of(start, help)));
     }
 
     @Test

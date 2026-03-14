@@ -12,7 +12,7 @@ public class CommandRegistry {
 
     private final ObjectProvider<BotCommandHandler> handlersProvider;
 
-    private volatile Map<String, BotCommandHandler> byCommand; // lazy cache
+    private volatile Map<String, BotCommandHandler> byCommand;
 
     public CommandRegistry(ObjectProvider<BotCommandHandler> handlersProvider) {
         this.handlersProvider = handlersProvider;
