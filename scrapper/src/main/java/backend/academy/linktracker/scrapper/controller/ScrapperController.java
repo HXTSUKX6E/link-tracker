@@ -47,7 +47,8 @@ public class ScrapperController {
     }
 
     @DeleteMapping("/links")
-    public LinkResponse removeLink(@RequestHeader("Tg-Chat-Id") long chatId, @Valid @RequestBody RemoveLinkRequest request) {
+    public LinkResponse removeLink(
+            @RequestHeader("Tg-Chat-Id") long chatId, @Valid @RequestBody RemoveLinkRequest request) {
         return linkService.removeLink(chatId, request);
     }
 }

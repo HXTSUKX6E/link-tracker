@@ -48,7 +48,12 @@ public class InMemoryScrapperRepository {
 
     public TrackedLink addLink(long chatId, String url, List<String> tags, List<String> filters) {
         TrackedLink link = linksByUrl.computeIfAbsent(
-            url, key -> new TrackedLink(idGenerator.incrementAndGet(), key, tags == null ? List.of() : tags, filters == null ? List.of() : filters));
+                url,
+                key -> new TrackedLink(
+                        idGenerator.incrementAndGet(),
+                        key,
+                        tags == null ? List.of() : tags,
+                        filters == null ? List.of() : filters));
 
         Set<String> chatLinks = linksByChat.computeIfAbsent(chatId, it -> ConcurrentHashMap.newKeySet());
         if (!chatLinks.add(url)) {

@@ -1,9 +1,9 @@
 app:
   telegram:
-    url: ${wiremock.server.baseUrl}/bot
+    url: http://localhost:${wiremock.server.port}/bot
     token: test-token
     update-listener-sleep: 1s
     debug: true
 
-    scrapper:
-      base-url: http://localhost:18081
+  scrapper:
+    base-url: http://localhost:18081

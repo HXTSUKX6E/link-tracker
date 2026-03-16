@@ -42,8 +42,8 @@ public class TelegramUpdateProcessor {
         if (text.startsWith("/")) {
             UserState state = userStateRepository.findByChatId(chatId).orElse(UserState.idle(chatId));
             if (state.conversationState() != ConversationState.IDLE
-                && !text.startsWith("/cancel")
-                && !dispatcher.isKnownCommand(text)) {
+                    && !text.startsWith("/cancel")
+                    && !dispatcher.isKnownCommand(text)) {
                 reply = CommandDispatcher.UNKNOWN;
             } else {
                 if (state.conversationState() != ConversationState.IDLE && !text.startsWith("/cancel")) {
@@ -81,11 +81,11 @@ public class TelegramUpdateProcessor {
 
     private String handleTrackTags(long chatId, String text, UserState state) {
         List<String> tags = "-".equals(text)
-            ? List.of()
-            : Arrays.stream(text.split(","))
-            .map(String::trim)
-            .filter(it -> !it.isBlank())
-            .toList();
+                ? List.of()
+                : Arrays.stream(text.split(","))
+                        .map(String::trim)
+                        .filter(it -> !it.isBlank())
+                        .toList();
         try {
             scrapperClient.addLink(chatId, new AddLinkRequest(state.pendingUrl(), tags, List.of()));
             userStateRepository.save(UserState.idle(chatId));

@@ -1,6 +1,8 @@
 package backend.academy.linktracker.scrapper.configuration;
 
 import backend.academy.linktracker.scrapper.properties.BotProperties;
+import io.grpc.ManagedChannel;
+import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -23,5 +25,12 @@ public class HttpClientConfiguration {
     @Bean
     public RestClient stackoverflowRestClient() {
         return RestClient.builder().baseUrl("https://api.stackexchange.com/2.3").build();
+    }
+
+    @Bean
+    public ManagedChannel botGrpcChannel(BotProperties botProperties) {
+        return NettyChannelBuilder.forAddress(botProperties.getGrpcHost(), botProperties.getGrpcPort())
+                .usePlaintext()
+                .build();
     }
 }

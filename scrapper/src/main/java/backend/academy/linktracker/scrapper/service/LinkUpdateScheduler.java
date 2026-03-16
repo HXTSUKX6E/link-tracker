@@ -32,10 +32,12 @@ public class LinkUpdateScheduler {
             if (externalUpdated.isAfter(link.getLastUpdatedAt())) {
                 link.updateTimestamp(externalUpdated);
                 botClient.sendUpdate(new LinkUpdateRequest(
-                    link.getId(), link.getUrl(), "Найдено обновление", new ArrayList<>(link.getChatIds())));
+                        link.getId(), link.getUrl(), "Найдено обновление", new ArrayList<>(link.getChatIds())));
             }
         }
-        log.atDebug().addKeyValue("trackedLinks", repository.getAllTrackedLinks().size()).log("Links checked");
+        log.atDebug()
+                .addKeyValue("trackedLinks", repository.getAllTrackedLinks().size())
+                .log("Links checked");
     }
 
     private Instant resolveLastUpdated(String url) {

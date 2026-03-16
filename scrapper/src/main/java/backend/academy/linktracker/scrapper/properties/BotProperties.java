@@ -14,5 +14,9 @@ import org.springframework.validation.annotation.Validated;
 public class BotProperties {
     @NotEmpty
     @URL
-    private String baseUrl;
+    private String baseUrl = "http://localhost:8080";
+
+    private String protocol = "rest";
+    private String grpcHost = "localhost";
+    private int grpcPort = 8090;
 }

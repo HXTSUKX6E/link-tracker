@@ -4,8 +4,10 @@ import backend.academy.linktracker.bot.client.ScrapperClient;
 import backend.academy.linktracker.bot.domain.UserState;
 import backend.academy.linktracker.bot.repository.UserStateRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class StartCommandHandler implements BotCommandHandler {
@@ -27,7 +29,11 @@ public class StartCommandHandler implements BotCommandHandler {
     public String handle(long chatId, String text) {
         boolean first = repo.findByChatId(chatId).isEmpty();
         repo.save(UserState.idle(chatId));
-        scrapperClient.registerChat(chatId);
+        try {
+            scrapperClient.registerChat(chatId);
+        } catch (Exception e) {
+            log.atWarn().addKeyValue("chatId", chatId).setCause(e).log("Failed to register chat in scrapper");
+        }
 
         if (first) {
             return "Добро пожаловать! Используйте /help, чтобы посмотреть доступные команды.";

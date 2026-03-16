@@ -18,40 +18,36 @@ public class ScrapperClient {
     private final RestClient scrapperRestClient;
 
     public void registerChat(long chatId) {
-        scrapperRestClient
-            .post()
-            .uri("/tg-chat/{id}", chatId)
-            .retrieve()
-            .toBodilessEntity();
+        scrapperRestClient.post().uri("/tg-chat/{id}", chatId).retrieve().toBodilessEntity();
     }
 
     public LinkResponse addLink(long chatId, AddLinkRequest request) {
         return scrapperRestClient
-            .post()
-            .uri("/links")
-            .header(TG_CHAT_HEADER, String.valueOf(chatId))
-            .body(request)
-            .retrieve()
-            .body(LinkResponse.class);
+                .post()
+                .uri("/links")
+                .header(TG_CHAT_HEADER, String.valueOf(chatId))
+                .body(request)
+                .retrieve()
+                .body(LinkResponse.class);
     }
 
     public LinkResponse removeLink(long chatId, RemoveLinkRequest request) {
         return scrapperRestClient
-            .method(org.springframework.http.HttpMethod.DELETE)
-            .uri("/links")
-            .header(TG_CHAT_HEADER, String.valueOf(chatId))
-            .body(request)
-            .retrieve()
-            .body(LinkResponse.class);
+                .method(org.springframework.http.HttpMethod.DELETE)
+                .uri("/links")
+                .header(TG_CHAT_HEADER, String.valueOf(chatId))
+                .body(request)
+                .retrieve()
+                .body(LinkResponse.class);
     }
 
     public ListLinksResponse listLinks(long chatId) {
         ListLinksResponse response = scrapperRestClient
-            .get()
-            .uri("/links")
-            .header(TG_CHAT_HEADER, String.valueOf(chatId))
-            .retrieve()
-            .body(ListLinksResponse.class);
+                .get()
+                .uri("/links")
+                .header(TG_CHAT_HEADER, String.valueOf(chatId))
+                .retrieve()
+                .body(ListLinksResponse.class);
         return Objects.requireNonNullElse(response, new ListLinksResponse(java.util.List.of(), 0));
     }
 }

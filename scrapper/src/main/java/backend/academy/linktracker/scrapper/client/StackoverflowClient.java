@@ -15,10 +15,10 @@ public class StackoverflowClient {
 
     public Instant fetchLastUpdated(long questionId) {
         Map<?, ?> body = stackoverflowRestClient
-            .get()
-            .uri("/questions/{id}?site=stackoverflow", questionId)
-            .retrieve()
-            .body(Map.class);
+                .get()
+                .uri("/questions/{id}?site=stackoverflow", questionId)
+                .retrieve()
+                .body(Map.class);
         if (body == null) {
             return Instant.EPOCH;
         }

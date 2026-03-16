@@ -54,7 +54,8 @@ public class LinkService {
         if (!repository.chatExists(chatId)) {
             throw new ChatNotFoundException();
         }
-        List<LinkResponse> links = repository.getLinksByChat(chatId).stream().map(this::toResponse).toList();
+        List<LinkResponse> links =
+                repository.getLinksByChat(chatId).stream().map(this::toResponse).toList();
         return new ListLinksResponse(links, links.size());
     }
 

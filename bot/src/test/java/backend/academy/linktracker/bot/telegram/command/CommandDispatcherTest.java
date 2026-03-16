@@ -31,13 +31,6 @@ class CommandDispatcherTest {
             }
         };
 
-        CommandRegistry registry = getCommandRegistry(start);
-
-        dispatcher = new CommandDispatcher(registry);
-    }
-
-    @NotNull
-    private static CommandRegistry getCommandRegistry(BotCommandHandler start) {
         BotCommandHandler help = new BotCommandHandler() {
             @Override
             public String command() {
@@ -55,14 +48,15 @@ class CommandDispatcherTest {
             }
         };
 
-        return new CommandRegistry(providerOf(List.of(start, help)));
+        CommandRegistry registry = new CommandRegistry(providerOf(List.of(start, help)));
+        dispatcher = new CommandDispatcher(registry);
     }
 
     @Test
     void startCommand_returnsWelcomeMessage() {
         String response = dispatcher.dispatch("/start", 1L);
 
-        assertThat(response.toLowerCase()).contains("добро пожаловать"); // подстрой под свой текст
+        assertThat(response.toLowerCase()).contains("добро пожаловать");
     }
 
     @Test
@@ -81,19 +75,20 @@ class CommandDispatcherTest {
 
     private static <T> ObjectProvider<T> providerOf(List<T> items) {
         return new ObjectProvider<>() {
+            @NotNull
             @Override
-            public T getObject(Object... args) {
-                return items.get(0);
+            public T getObject(@NotNull Object... args) {
+                return items.getFirst();
             }
 
             @Override
             public T getIfAvailable() {
-                return items.isEmpty() ? null : items.get(0);
+                return items.isEmpty() ? null : items.getFirst();
             }
 
             @Override
             public T getIfUnique() {
-                return items.size() == 1 ? items.get(0) : null;
+                return items.size() == 1 ? items.getFirst() : null;
             }
 
             @Override

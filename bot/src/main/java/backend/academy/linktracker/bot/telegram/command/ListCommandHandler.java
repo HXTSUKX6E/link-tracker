@@ -29,7 +29,9 @@ public class ListCommandHandler implements BotCommandHandler {
 
         List<LinkResponse> links = scrapperClient.listLinks(chatId).links();
         if (tag != null && !tag.isBlank()) {
-            links = links.stream().filter(link -> link.tags() != null && link.tags().contains(tag)).toList();
+            links = links.stream()
+                    .filter(link -> link.tags() != null && link.tags().contains(tag))
+                    .toList();
         }
 
         if (links.isEmpty()) {

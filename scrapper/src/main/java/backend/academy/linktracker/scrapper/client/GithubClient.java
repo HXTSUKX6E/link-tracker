@@ -13,7 +13,11 @@ public class GithubClient {
     private final RestClient githubRestClient;
 
     public Instant fetchLastUpdated(String owner, String repo) {
-        Map<?, ?> body = githubRestClient.get().uri("/repos/{owner}/{repo}", owner, repo).retrieve().body(Map.class);
+        Map<?, ?> body = githubRestClient
+                .get()
+                .uri("/repos/{owner}/{repo}", owner, repo)
+                .retrieve()
+                .body(Map.class);
         Object updatedAt = body == null ? null : body.get("updated_at");
         return updatedAt instanceof String value ? Instant.parse(value) : Instant.EPOCH;
     }

@@ -14,5 +14,5 @@ import org.springframework.validation.annotation.Validated;
 public class ScrapperProperties {
     @NotEmpty
     @URL
-    private String baseUrl;
+    private String baseUrl = "http://localhost:8081";
 }
