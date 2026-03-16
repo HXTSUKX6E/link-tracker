@@ -7,19 +7,19 @@ LinkTracker – Telegram-бот, который отслеживает изме�
 
 Полезную для разработки проекта информацию вы можете найти в файле [HELP.md](./HELP.md).
 
-
 **Для старта проекта необходимо:**
 1. Создать файл окружения (.env) в корне проекта(\link-tracker),
-   где указать следующие параметры:
+где указать следующие параметры:
 
 ![img_1.png](img_1.png)
 
 Для консоли:  
 - echo $env:TELEGRAM_TOKEN  для Bash  
-- export TELEGRAM_TOKEN для Linux\MacOs  
+- export TELEGRAM_TOKEN для Linux\MacOs
 
 (токен можно взять мой: **8535763156:AAFHtRpUuKkG8xRJtG_oVvwfw-PesGkeCYg**)
 
-2.  mvn spring-boot:run - старт из корня проекта.
+2. mvn spring-boot:run - старт из корня проекта.
 3. Открыть и потыкать бота: @link_tracker_26_bot
 4. Чтобы прошли все тесты (е2е) -> открыть Docker Desktop
+
