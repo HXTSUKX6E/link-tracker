@@ -3,7 +3,7 @@ FROM maven:3.9.12-eclipse-temurin-25 AS build
 WORKDIR /workspace
 COPY . .
 
-RUN mvn -pl bot -am -DskipTests package
+RUN mvn -pl bot -am -Dmaven.test.skip=true package
 
 FROM eclipse-temurin:25-jre
 
