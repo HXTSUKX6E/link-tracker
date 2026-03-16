@@ -40,32 +40,28 @@ class BotScrapperContainersE2ETest {
         network = Network.newNetwork();
 
         scrapper = new GenericContainer<>(DockerImageName.parse(SCRAPPER_IMAGE_TAG))
-            .withImagePullPolicy(imageName -> false)
-            .withNetwork(network)
-            .withNetworkAliases("scrapper")
-            .withExposedPorts(8081)
-            .withEnv("BOT_BASE_URL", "http://bot:8080")
-            .withEnv("BOT_PROTOCOL", "rest")
-            .withEnv("STACKOVERFLOW_KEY", "test")
-            .withEnv("STACKOVERFLOW_ACCESS_KEY", "test")
-            .withEnv("GITHUB_TOKEN", "test")
-            .waitingFor(
-                Wait.forHttp("/actuator/health")
-                    .forStatusCode(200)
-                    .withStartupTimeout(Duration.ofMinutes(8)));
+                .withImagePullPolicy(imageName -> false)
+                .withNetwork(network)
+                .withNetworkAliases("scrapper")
+                .withExposedPorts(8081)
+                .withEnv("BOT_BASE_URL", "http://bot:8080")
+                .withEnv("BOT_PROTOCOL", "rest")
+                .withEnv("STACKOVERFLOW_KEY", "test")
+                .withEnv("STACKOVERFLOW_ACCESS_KEY", "test")
+                .withEnv("GITHUB_TOKEN", "test")
+                .waitingFor(
+                        Wait.forHttp("/actuator/health").forStatusCode(200).withStartupTimeout(Duration.ofMinutes(8)));
 
         bot = new GenericContainer<>(DockerImageName.parse(BOT_IMAGE_TAG))
-            .withImagePullPolicy(imageName -> false)
-            .withNetwork(network)
-            .withNetworkAliases("bot")
-            .withExposedPorts(8080)
-            .withEnv("TELEGRAM_TOKEN", "dummy-token")
-            .withEnv("APP_TELEGRAM_POLLING_ENABLED", "false")
-            .withEnv("SCRAPPER_BASE_URL", "http://scrapper:8081")
-            .waitingFor(
-                Wait.forHttp("/actuator/health")
-                    .forStatusCode(200)
-                    .withStartupTimeout(Duration.ofMinutes(8)));
+                .withImagePullPolicy(imageName -> false)
+                .withNetwork(network)
+                .withNetworkAliases("bot")
+                .withExposedPorts(8080)
+                .withEnv("TELEGRAM_TOKEN", "dummy-token")
+                .withEnv("APP_TELEGRAM_POLLING_ENABLED", "false")
+                .withEnv("SCRAPPER_BASE_URL", "http://scrapper:8081")
+                .waitingFor(
+                        Wait.forHttp("/actuator/health").forStatusCode(200).withStartupTimeout(Duration.ofMinutes(8)));
 
         scrapper.start();
         bot.start();
@@ -85,17 +81,9 @@ class BotScrapperContainersE2ETest {
     }
 
     private static void buildImage(String dockerfileRelativePath, String imageTag)
-        throws IOException, InterruptedException {
+            throws IOException, InterruptedException {
 
-        ProcessBuilder pb = new ProcessBuilder(
-            "docker",
-            "build",
-            "-f",
-            dockerfileRelativePath,
-            "-t",
-            imageTag,
-            "."
-        );
+        ProcessBuilder pb = new ProcessBuilder("docker", "build", "-f", dockerfileRelativePath, "-t", imageTag, ".");
 
         pb.directory(PROJECT_ROOT.toFile());
         pb.inheritIO();
@@ -103,7 +91,7 @@ class BotScrapperContainersE2ETest {
         int exitCode = pb.start().waitFor();
         if (exitCode != 0) {
             throw new IllegalStateException(
-                "docker build failed for " + dockerfileRelativePath + ", exit code = " + exitCode);
+                    "docker build failed for " + dockerfileRelativePath + ", exit code = " + exitCode);
         }
     }
 
@@ -115,38 +103,39 @@ class BotScrapperContainersE2ETest {
         String botBase = "http://localhost:" + bot.getMappedPort(8080);
 
         HttpResponse<String> reg = client.send(
-            HttpRequest.newBuilder(URI.create(scrapperBase + "/tg-chat/1"))
-                .POST(HttpRequest.BodyPublishers.noBody())
-                .build(),
-            HttpResponse.BodyHandlers.ofString());
+                HttpRequest.newBuilder(URI.create(scrapperBase + "/tg-chat/1"))
+                        .POST(HttpRequest.BodyPublishers.noBody())
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
         assertThat(reg.statusCode()).isEqualTo(200);
 
         HttpResponse<String> add = client.send(
-            HttpRequest.newBuilder(URI.create(scrapperBase + "/links"))
-                .header("Tg-Chat-Id", "1")
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(
-                    "{\"link\":\"https://github.com/user/repo\",\"tags\":[\"work\"],\"filters\":[]}"))
-                .build(),
-            HttpResponse.BodyHandlers.ofString());
+                HttpRequest.newBuilder(URI.create(scrapperBase + "/links"))
+                        .header("Tg-Chat-Id", "1")
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(
+                                "{\"link\":\"https://github.com/user/repo\",\"tags\":[\"work\"],\"filters\":[]}"))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
         assertThat(add.statusCode()).isEqualTo(200);
 
         HttpResponse<String> list = client.send(
-            HttpRequest.newBuilder(URI.create(scrapperBase + "/links"))
-                .header("Tg-Chat-Id", "1")
-                .GET()
-                .build(),
-            HttpResponse.BodyHandlers.ofString());
+                HttpRequest.newBuilder(URI.create(scrapperBase + "/links"))
+                        .header("Tg-Chat-Id", "1")
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
         assertThat(list.statusCode()).isEqualTo(200);
         assertThat(list.body()).contains("https://github.com/user/repo");
 
         HttpResponse<String> update = client.send(
-            HttpRequest.newBuilder(URI.create(botBase + "/updates"))
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(
-                    "{\"id\":1,\"url\":\"https://github.com/user/repo\",\"description\":\"updated\",\"tgChatIds\":[1]}"))
-                .build(),
-            HttpResponse.BodyHandlers.ofString());
+                HttpRequest.newBuilder(URI.create(botBase + "/updates"))
+                        .header("Content-Type", "application/json")
+                        .POST(
+                                HttpRequest.BodyPublishers.ofString(
+                                        "{\"id\":1,\"url\":\"https://github.com/user/repo\",\"description\":\"updated\",\"tgChatIds\":[1]}"))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
         assertThat(update.statusCode()).isEqualTo(200);
     }
 
@@ -156,11 +145,11 @@ class BotScrapperContainersE2ETest {
         String botBase = "http://localhost:" + bot.getMappedPort(8080);
 
         HttpResponse<String> response = client.send(
-            HttpRequest.newBuilder(URI.create(botBase + "/updates"))
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString("{\"id\":1}"))
-                .build(),
-            HttpResponse.BodyHandlers.ofString());
+                HttpRequest.newBuilder(URI.create(botBase + "/updates"))
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString("{\"id\":1}"))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
 
         assertThat(response.statusCode()).isEqualTo(400);
     }
@@ -171,10 +160,10 @@ class BotScrapperContainersE2ETest {
         String scrapperBase = "http://localhost:" + scrapper.getMappedPort(8081);
 
         HttpResponse<String> response = client.send(
-            HttpRequest.newBuilder(URI.create(scrapperBase + "/tg-chat/999999"))
-                .DELETE()
-                .build(),
-            HttpResponse.BodyHandlers.ofString());
+                HttpRequest.newBuilder(URI.create(scrapperBase + "/tg-chat/999999"))
+                        .DELETE()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
 
         assertThat(response.statusCode()).isEqualTo(404);
     }
