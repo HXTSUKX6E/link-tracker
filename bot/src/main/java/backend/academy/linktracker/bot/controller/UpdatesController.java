@@ -1,7 +1,7 @@
 package backend.academy.linktracker.bot.controller;
 
 import backend.academy.linktracker.bot.dto.LinkUpdate;
-import backend.academy.linktracker.bot.grpc.BotGrpcUpdateNotifier;
+import backend.academy.linktracker.bot.grpc.UpdateNotifier;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class UpdatesController {
 
-    private final BotGrpcUpdateNotifier notifier;
+    private final UpdateNotifier notifier;
 
     @PostMapping
     public ResponseEntity<Void> sendUpdate(@Valid @RequestBody LinkUpdate update) {

@@ -26,7 +26,7 @@ public class BotGrpcServer {
     public static final String SERVICE_NAME = "linktracker.BotUpdatesService";
     public static final String METHOD_NAME = "SendUpdate";
 
-    private final BotGrpcUpdateNotifier notifier;
+    private final UpdateNotifier notifier;
     private final GrpcProperties properties;
     private final ObjectMapper objectMapper;
 

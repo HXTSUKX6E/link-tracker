@@ -4,7 +4,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import backend.academy.linktracker.bot.controller.UpdatesController;
-import backend.academy.linktracker.bot.grpc.BotGrpcUpdateNotifier;
+import backend.academy.linktracker.bot.grpc.UpdateNotifier;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -26,7 +26,7 @@ class UpdatesControllerTest {
 
     @SuppressWarnings("unused")
     @MockitoBean
-    private BotGrpcUpdateNotifier botGrpcUpdateNotifier;
+    private UpdateNotifier botGrpcUpdateNotifier;
 
     @DynamicPropertySource
     static void overrideProps(DynamicPropertyRegistry registry) {

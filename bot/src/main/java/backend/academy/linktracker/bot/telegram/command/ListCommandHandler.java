@@ -2,6 +2,7 @@ package backend.academy.linktracker.bot.telegram.command;
 
 import backend.academy.linktracker.bot.client.ScrapperClient;
 import backend.academy.linktracker.bot.dto.LinkResponse;
+import io.micrometer.common.util.StringUtils;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -28,7 +29,7 @@ public class ListCommandHandler implements BotCommandHandler {
         String tag = parts.length > 1 ? parts[1].trim() : null;
 
         List<LinkResponse> links = scrapperClient.listLinks(chatId).links();
-        if (tag != null && !tag.isBlank()) {
+        if (!StringUtils.isBlank(tag)) {
             links = links.stream()
                     .filter(link -> link.tags() != null && link.tags().contains(tag))
                     .toList();

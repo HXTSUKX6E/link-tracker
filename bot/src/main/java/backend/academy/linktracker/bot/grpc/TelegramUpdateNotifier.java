@@ -11,15 +11,18 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class BotGrpcUpdateNotifier {
+public class TelegramUpdateNotifier implements UpdateNotifier {
 
     private final TelegramBot bot;
 
+    @Override
     public void notifyUpdate(LinkUpdate update) {
         List<Long> chatIds = update.tgChatIds();
+
         for (Long chatId : chatIds) {
             bot.execute(new SendMessage(chatId, "Обнаружено обновление: " + update.url()));
         }
+
         log.atInfo()
                 .addKeyValue("link", update.url())
                 .addKeyValue("chatCount", chatIds.size())
