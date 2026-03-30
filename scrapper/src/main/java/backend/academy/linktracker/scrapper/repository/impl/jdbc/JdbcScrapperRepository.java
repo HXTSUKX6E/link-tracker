@@ -19,6 +19,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 @ConditionalOnProperty(name = "app.database-access-type", havingValue = "sql", matchIfMissing = true)
@@ -59,6 +60,7 @@ public class JdbcScrapperRepository implements ScrapperRepository {
     }
 
     @Override
+    @Transactional
     public TrackedLink addLink(long chatId, String url, List<String> tags, List<String> filters) {
         Long linkId = upsertLink(url, tags, filters);
 
@@ -76,6 +78,7 @@ public class JdbcScrapperRepository implements ScrapperRepository {
     }
 
     @Override
+    @Transactional
     public TrackedLink removeLink(long chatId, String url) {
         Long linkId = findLinkIdByUrl(url);
         if (linkId == null) {

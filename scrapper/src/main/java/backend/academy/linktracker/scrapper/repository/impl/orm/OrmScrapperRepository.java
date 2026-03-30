@@ -1,6 +1,7 @@
 package backend.academy.linktracker.scrapper.repository.impl.orm;
 
 import backend.academy.linktracker.scrapper.domain.TrackedLink;
+import backend.academy.linktracker.scrapper.exception.DuplicateLinkException;
 import backend.academy.linktracker.scrapper.repository.ScrapperRepository;
 import backend.academy.linktracker.scrapper.repository.impl.orm.entity.ChatEntity;
 import backend.academy.linktracker.scrapper.repository.impl.orm.entity.ChatLinkEntity;
@@ -62,6 +63,7 @@ public class OrmScrapperRepository implements ScrapperRepository {
     }
 
     @Override
+    @Transactional
     public TrackedLink addLink(long chatId, String url, List<String> tags, List<String> filters) {
         LinkEntity link = linkRepository.findByUrl(url).orElseGet(() -> {
             LinkEntity entity = new LinkEntity();
@@ -73,7 +75,7 @@ public class OrmScrapperRepository implements ScrapperRepository {
         });
 
         if (chatLinkRepository.existsByIdChatIdAndIdLinkId(chatId, link.getId())) {
-            throw new IllegalStateException("already tracked");
+            throw new DuplicateLinkException("already tracked");
         }
         chatLinkRepository.save(new ChatLinkEntity(new ChatLinkKey(chatId, link.getId())));
         return toTracked(link, List.of(chatId));

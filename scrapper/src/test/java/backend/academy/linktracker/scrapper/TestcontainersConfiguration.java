@@ -16,6 +16,7 @@ class TestcontainersConfiguration {
                 .withDatabaseName("scrapper")
                 .withUsername("postgres")
                 .withPassword("postgres")
-                .withInitScript("schema.sql");
+                // .withInitScript("schema.sql");
+                .withInitScript("migrations/001-init-schema.sql");
     }
 }

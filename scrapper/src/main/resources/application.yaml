@@ -11,9 +11,8 @@ spring:
     username: ${SCRAPPER_DB_USERNAME:postgres}
     password: ${SCRAPPER_DB_PASSWORD:postgres}
     driver-class-name: org.postgresql.Driver
-    sql:
-      init:
-        mode: always
+  liquibase:
+    change-log: classpath:migrations/master.xml
     jpa:
       hibernate:
         ddl-auto: none
