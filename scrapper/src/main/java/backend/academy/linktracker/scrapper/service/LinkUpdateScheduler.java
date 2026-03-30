@@ -5,7 +5,7 @@ import backend.academy.linktracker.scrapper.client.GithubClient;
 import backend.academy.linktracker.scrapper.client.StackoverflowClient;
 import backend.academy.linktracker.scrapper.domain.TrackedLink;
 import backend.academy.linktracker.scrapper.dto.LinkUpdateRequest;
-import backend.academy.linktracker.scrapper.repository.InMemoryScrapperRepository;
+import backend.academy.linktracker.scrapper.repository.ScrapperRepository;
 import java.net.URI;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class LinkUpdateScheduler {
 
-    private final InMemoryScrapperRepository repository;
+    private final ScrapperRepository repository;
     private final GithubClient githubClient;
     private final StackoverflowClient stackoverflowClient;
     private final BotClient botClient;

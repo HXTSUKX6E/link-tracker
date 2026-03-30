@@ -8,7 +8,7 @@ import backend.academy.linktracker.scrapper.dto.RemoveLinkRequest;
 import backend.academy.linktracker.scrapper.exception.ChatNotFoundException;
 import backend.academy.linktracker.scrapper.exception.DuplicateLinkException;
 import backend.academy.linktracker.scrapper.exception.LinkNotFoundException;
-import backend.academy.linktracker.scrapper.repository.InMemoryScrapperRepository;
+import backend.academy.linktracker.scrapper.repository.ScrapperRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class LinkService {
 
-    private final InMemoryScrapperRepository repository;
+    private final ScrapperRepository repository;
 
     public void registerChat(long chatId) {
         repository.registerChat(chatId);

@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
+import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
@@ -31,6 +32,7 @@ class BotScrapperContainersE2ETest {
     private Network network;
     private GenericContainer<?> bot;
     private GenericContainer<?> scrapper;
+    private PostgreSQLContainer<?> postgres;
 
     @BeforeAll
     void setUp() throws Exception {
@@ -38,6 +40,14 @@ class BotScrapperContainersE2ETest {
         buildImage("scrapper/Dockerfile", SCRAPPER_IMAGE_TAG);
 
         network = Network.newNetwork();
+
+        postgres = new PostgreSQLContainer<>(DockerImageName.parse("postgres:16-alpine"))
+                .withNetwork(network)
+                .withNetworkAliases("postgres")
+                .withDatabaseName("scrapper")
+                .withUsername("postgres")
+                .withPassword("postgres")
+                .withInitScript("e2e-scrapper-schema.sql");
 
         scrapper = new GenericContainer<>(DockerImageName.parse(SCRAPPER_IMAGE_TAG))
                 .withImagePullPolicy(imageName -> false)
@@ -49,6 +59,9 @@ class BotScrapperContainersE2ETest {
                 .withEnv("STACKOVERFLOW_KEY", "test")
                 .withEnv("STACKOVERFLOW_ACCESS_KEY", "test")
                 .withEnv("GITHUB_TOKEN", "test")
+                .withEnv("SCRAPPER_DB_URL", "jdbc:postgresql://postgres:5432/scrapper")
+                .withEnv("SCRAPPER_DB_USERNAME", "postgres")
+                .withEnv("SCRAPPER_DB_PASSWORD", "postgres")
                 .waitingFor(
                         Wait.forHttp("/actuator/health").forStatusCode(200).withStartupTimeout(Duration.ofMinutes(8)));
 
@@ -63,6 +76,7 @@ class BotScrapperContainersE2ETest {
                 .waitingFor(
                         Wait.forHttp("/actuator/health").forStatusCode(200).withStartupTimeout(Duration.ofMinutes(8)));
 
+        postgres.start();
         scrapper.start();
         bot.start();
     }
@@ -74,6 +88,9 @@ class BotScrapperContainersE2ETest {
         }
         if (scrapper != null) {
             scrapper.stop();
+        }
+        if (postgres != null) {
+            postgres.stop();
         }
         if (network != null) {
             network.close();
