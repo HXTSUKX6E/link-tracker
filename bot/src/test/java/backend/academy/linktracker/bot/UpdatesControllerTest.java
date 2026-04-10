@@ -24,7 +24,6 @@ class UpdatesControllerTest {
     @Autowired
     MockMvc mockMvc;
 
-    @SuppressWarnings("unused")
     @MockitoBean
     private UpdateNotifier botGrpcUpdateNotifier;
 

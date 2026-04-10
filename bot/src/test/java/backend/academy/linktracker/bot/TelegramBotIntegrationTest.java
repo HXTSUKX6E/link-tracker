@@ -49,7 +49,6 @@ class TelegramBotIntegrationTest implements WithAssertions {
     @Autowired
     TelegramProperties telegramProperties;
 
-    @SuppressWarnings("unused")
     @MockitoBean
     private TelegramLongPollingRunner telegramLongPollingRunner;
 

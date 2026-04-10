@@ -5,7 +5,7 @@ import backend.academy.linktracker.scrapper.client.GithubClient;
 import backend.academy.linktracker.scrapper.client.StackoverflowClient;
 import backend.academy.linktracker.scrapper.domain.TrackedLink;
 import backend.academy.linktracker.scrapper.dto.LinkUpdateRequest;
-import backend.academy.linktracker.scrapper.repository.ScrapperRepository;
+import backend.academy.linktracker.scrapper.repository.LinkRepository;
 import java.net.URI;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -20,14 +20,14 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class LinkUpdateScheduler {
 
-    private final ScrapperRepository repository;
+    private final LinkRepository linkRepository;
     private final GithubClient githubClient;
     private final StackoverflowClient stackoverflowClient;
     private final BotClient botClient;
 
     @Scheduled(fixedDelayString = "${app.scheduler.delay:60000}")
     public void checkLinks() {
-        for (TrackedLink link : repository.getAllTrackedLinks()) {
+        for (TrackedLink link : linkRepository.getAllTrackedLinks()) {
             Instant externalUpdated = resolveLastUpdated(link.getUrl());
             if (externalUpdated.isAfter(link.getLastUpdatedAt())) {
                 link.updateTimestamp(externalUpdated);
@@ -36,7 +36,7 @@ public class LinkUpdateScheduler {
             }
         }
         log.atDebug()
-                .addKeyValue("trackedLinks", repository.getAllTrackedLinks().size())
+                .addKeyValue("trackedLinks", linkRepository.getAllTrackedLinks().size())
                 .log("Links checked");
     }
 

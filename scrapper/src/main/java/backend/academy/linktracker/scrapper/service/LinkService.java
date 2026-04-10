@@ -8,7 +8,8 @@ import backend.academy.linktracker.scrapper.dto.RemoveLinkRequest;
 import backend.academy.linktracker.scrapper.exception.ChatNotFoundException;
 import backend.academy.linktracker.scrapper.exception.DuplicateLinkException;
 import backend.academy.linktracker.scrapper.exception.LinkNotFoundException;
-import backend.academy.linktracker.scrapper.repository.ScrapperRepository;
+import backend.academy.linktracker.scrapper.repository.ChatRepository;
+import backend.academy.linktracker.scrapper.repository.LinkRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,22 +18,23 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class LinkService {
 
-    private final ScrapperRepository repository;
+    private final ChatRepository chatRepository;
+    private final LinkRepository linkRepository;
 
     public void registerChat(long chatId) {
-        repository.registerChat(chatId);
+        chatRepository.registerChat(chatId);
     }
 
     public boolean deleteChat(long chatId) {
-        return repository.deleteChat(chatId);
+        return chatRepository.deleteChat(chatId);
     }
 
     public LinkResponse addLink(long chatId, AddLinkRequest request) {
-        if (!repository.chatExists(chatId)) {
+        if (!chatRepository.chatExists(chatId)) {
             throw new ChatNotFoundException();
         }
         try {
-            TrackedLink link = repository.addLink(chatId, request.link(), request.tags(), request.filters());
+            TrackedLink link = linkRepository.addLink(chatId, request.link(), request.tags(), request.filters());
             return toResponse(link);
         } catch (IllegalStateException ex) {
             throw new DuplicateLinkException();
@@ -40,10 +42,10 @@ public class LinkService {
     }
 
     public LinkResponse removeLink(long chatId, RemoveLinkRequest request) {
-        if (!repository.chatExists(chatId)) {
+        if (!chatRepository.chatExists(chatId)) {
             throw new ChatNotFoundException();
         }
-        TrackedLink link = repository.removeLink(chatId, request.link());
+        TrackedLink link = linkRepository.removeLink(chatId, request.link());
         if (link == null) {
             throw new LinkNotFoundException();
         }
@@ -51,11 +53,12 @@ public class LinkService {
     }
 
     public ListLinksResponse listLinks(long chatId) {
-        if (!repository.chatExists(chatId)) {
+        if (!chatRepository.chatExists(chatId)) {
             throw new ChatNotFoundException();
         }
-        List<LinkResponse> links =
-                repository.getLinksByChat(chatId).stream().map(this::toResponse).toList();
+        List<LinkResponse> links = linkRepository.getLinksByChat(chatId).stream()
+                .map(this::toResponse)
+                .toList();
         return new ListLinksResponse(links, links.size());
     }
 

@@ -15,9 +15,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 @Testcontainers(disabledWithoutDocker = true)
@@ -32,7 +32,7 @@ class BotScrapperContainersE2ETest {
     private Network network;
     private GenericContainer<?> bot;
     private GenericContainer<?> scrapper;
-    private PostgreSQLContainer<?> postgres;
+    private PostgreSQLContainer postgres;
 
     @BeforeAll
     void setUp() throws Exception {
@@ -41,7 +41,7 @@ class BotScrapperContainersE2ETest {
 
         network = Network.newNetwork();
 
-        postgres = new PostgreSQLContainer<>(DockerImageName.parse("postgres:16-alpine"))
+        postgres = new PostgreSQLContainer(DockerImageName.parse("postgres:16-alpine"))
                 .withNetwork(network)
                 .withNetworkAliases("postgres")
                 .withDatabaseName("scrapper")
