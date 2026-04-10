@@ -20,7 +20,15 @@ public class TelegramUpdateNotifier implements UpdateNotifier {
         List<Long> chatIds = update.tgChatIds();
 
         for (Long chatId : chatIds) {
-            bot.execute(new SendMessage(chatId.longValue(), "Обнаружено обновление: " + update.url()));
+            try {
+                bot.execute(new SendMessage(chatId.longValue(), "Обнаружено обновление: " + update.url()));
+            } catch (Exception e) {
+                log.atWarn()
+                        .addKeyValue("chatId", chatId)
+                        .addKeyValue("link", update.url())
+                        .setCause(e)
+                        .log("Failed to send Telegram notification");
+            }
         }
 
         log.atInfo()
