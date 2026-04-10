@@ -105,6 +105,15 @@ public class InMemoryScrapperRepository implements ScrapperRepository {
     }
 
     @Override
+    public List<TrackedLink> getLinksAfter(long afterId, int limit) {
+        return linksByUrl.values().stream()
+                .filter(link -> link.getId() > afterId)
+                .sorted(java.util.Comparator.comparingLong(TrackedLink::getId))
+                .limit(limit)
+                .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+    }
+
+    @Override
     public void updateLastUpdatedAt(long linkId, Instant lastUpdatedAt) {
         linksByUrl.values().stream()
                 .filter(link -> link.getId() == linkId)

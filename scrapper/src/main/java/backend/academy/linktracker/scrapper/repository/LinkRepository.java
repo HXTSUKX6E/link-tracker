@@ -14,5 +14,7 @@ public interface LinkRepository {
 
     List<TrackedLink> getAllTrackedLinks();
 
+    List<TrackedLink> getLinksAfter(long afterId, int limit);
+
     void updateLastUpdatedAt(long linkId, Instant lastUpdatedAt);
 }

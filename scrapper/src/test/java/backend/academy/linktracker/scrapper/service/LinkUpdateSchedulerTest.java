@@ -1,93 +1,191 @@
 package backend.academy.linktracker.scrapper.service;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import backend.academy.linktracker.scrapper.client.BotClient;
-import backend.academy.linktracker.scrapper.client.GithubClient;
-import backend.academy.linktracker.scrapper.client.StackoverflowClient;
 import backend.academy.linktracker.scrapper.domain.TrackedLink;
-import backend.academy.linktracker.scrapper.repository.ScrapperRepository;
+import backend.academy.linktracker.scrapper.dto.LinkUpdate;
+import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
+import backend.academy.linktracker.scrapper.repository.LinkRepository;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class LinkUpdateSchedulerTest {
 
-    @Test
-    void handlesExternalApiErrorsWithoutCrash() {
-        ScrapperRepository repository = mock(ScrapperRepository.class);
-        GithubClient githubClient = mock(GithubClient.class);
-        StackoverflowClient stackoverflowClient = mock(StackoverflowClient.class);
-        BotClient botClient = mock(BotClient.class);
+    private LinkRepository linkRepository;
+    private LinkUpdateChecker checker;
+    private LinkNotificationService notificationService;
+    private SchedulerProperties props;
 
-        TrackedLink githubLink = new TrackedLink(1L, "https://github.com/u/r", List.of(), List.of());
-        TrackedLink soLink = new TrackedLink(2L, "https://stackoverflow.com/questions/123/a", List.of(), List.of());
-        when(repository.getAllTrackedLinks()).thenReturn(List.of(githubLink, soLink));
+    @BeforeEach
+    void setUp() {
+        linkRepository = mock(LinkRepository.class);
+        checker = mock(LinkUpdateChecker.class);
+        notificationService = mock(LinkNotificationService.class);
 
-        when(githubClient.fetchLastUpdated("u", "r")).thenThrow(new RuntimeException("github failed"));
-        when(stackoverflowClient.fetchLastUpdated(123L)).thenThrow(new RuntimeException("so failed"));
-
-        LinkUpdateScheduler scheduler =
-                new LinkUpdateScheduler(repository, githubClient, stackoverflowClient, botClient);
-
-        assertDoesNotThrow(scheduler::checkLinks);
+        props = new SchedulerProperties();
+        props.setBatchSize(50);
+        props.setThreadCount(2);
+        props.setDelay(60_000);
     }
+
+    private LinkUpdateScheduler scheduler() {
+        return new LinkUpdateScheduler(linkRepository, List.of(checker), notificationService, props);
+    }
+
+    // --- FR-2.x: update detection and notification ---
 
     @Test
     void sendsUpdateOnlyForChangedLinks() {
-        ScrapperRepository repository = mock(ScrapperRepository.class);
-        GithubClient githubClient = mock(GithubClient.class);
-        StackoverflowClient stackoverflowClient = mock(StackoverflowClient.class);
-        BotClient botClient = mock(BotClient.class);
+        TrackedLink ghLink = link(1L, "https://github.com/u/r");
+        ghLink.addChat(100L);
+        ghLink.addChat(101L);
+        TrackedLink soLink = link(2L, "https://stackoverflow.com/questions/123/test");
+        soLink.addChat(102L);
 
-        TrackedLink githubLink = new TrackedLink(1L, "https://github.com/u/r", List.of("work"), List.of());
-        githubLink.addChat(100L);
-        githubLink.addChat(101L);
-        TrackedLink stackoverflowLink =
-                new TrackedLink(2L, "https://stackoverflow.com/questions/123/test", List.of(), List.of());
-        stackoverflowLink.addChat(102L);
+        when(linkRepository.getLinksAfter(0L, 50)).thenReturn(List.of(ghLink, soLink));
+        when(linkRepository.getLinksAfter(2L, 50)).thenReturn(List.of());
 
-        when(repository.getAllTrackedLinks()).thenReturn(List.of(githubLink, stackoverflowLink));
-        when(githubClient.fetchLastUpdated("u", "r")).thenReturn(Instant.now().plusSeconds(60));
-        when(stackoverflowClient.fetchLastUpdated(123L)).thenReturn(Instant.EPOCH);
+        // checker supports gh link, returns update; does not support SO link
+        when(checker.supports("https://github.com/u/r")).thenReturn(true);
+        when(checker.supports("https://stackoverflow.com/questions/123/test")).thenReturn(false);
+        LinkUpdate update = LinkUpdate.of("New Issue", "alice", Instant.now(), "body text", Instant.now());
+        when(checker.check(eq("https://github.com/u/r"), any())).thenReturn(Optional.of(update));
 
-        LinkUpdateScheduler scheduler =
-                new LinkUpdateScheduler(repository, githubClient, stackoverflowClient, botClient);
-        scheduler.checkLinks();
+        scheduler().checkLinks();
 
-        verify(botClient)
-                .sendUpdate(argThat(update -> update.id() == 1L
-                        && update.url().equals("https://github.com/u/r")
-                        && update.description().equals("Найдено обновление")
-                        && update.tgChatIds().size() == 2
-                        && update.tgChatIds().containsAll(List.of(100L, 101L))));
-        verify(botClient, never())
-                .sendUpdate(argThat(update ->
-                        update.id() == 2L && update.url().equals("https://stackoverflow.com/questions/123/test")));
+        verify(notificationService).sendUpdate(eq(ghLink), eq(update));
+        verify(notificationService, never()).sendUpdate(eq(soLink), any());
     }
 
     @Test
-    void doesNotSendUpdateWhenTimestampNotChanged() {
-        ScrapperRepository repository = mock(ScrapperRepository.class);
-        GithubClient githubClient = mock(GithubClient.class);
-        StackoverflowClient stackoverflowClient = mock(StackoverflowClient.class);
-        BotClient botClient = mock(BotClient.class);
+    void doesNotSendUpdateWhenNoNewActivity() {
+        TrackedLink link = link(1L, "https://github.com/u/r");
+        link.addChat(42L);
 
-        TrackedLink githubLink = new TrackedLink(1L, "https://github.com/u/r", List.of(), List.of());
-        githubLink.addChat(42L);
-        when(repository.getAllTrackedLinks()).thenReturn(List.of(githubLink));
-        when(githubClient.fetchLastUpdated("u", "r")).thenReturn(Instant.EPOCH);
+        when(linkRepository.getLinksAfter(0L, 50)).thenReturn(List.of(link));
+        when(linkRepository.getLinksAfter(1L, 50)).thenReturn(List.of());
+        when(checker.supports(any())).thenReturn(true);
+        when(checker.check(any(), any())).thenReturn(Optional.empty());
 
-        LinkUpdateScheduler scheduler =
-                new LinkUpdateScheduler(repository, githubClient, stackoverflowClient, botClient);
-        scheduler.checkLinks();
+        scheduler().checkLinks();
 
-        verifyNoInteractions(botClient);
+        verifyNoInteractions(notificationService);
+    }
+
+    @Test
+    void unknownUrlIsSkippedWithoutError() {
+        TrackedLink link = link(1L, "https://unknown.example.com/page");
+        link.addChat(7L);
+
+        when(linkRepository.getLinksAfter(0L, 50)).thenReturn(List.of(link));
+        when(linkRepository.getLinksAfter(1L, 50)).thenReturn(List.of());
+        when(checker.supports(any())).thenReturn(false);
+
+        assertDoesNotThrow(() -> scheduler().checkLinks());
+        verifyNoInteractions(notificationService);
+    }
+
+    // --- NFR-1.2: error isolation ---
+
+    @Test
+    void checkerExceptionIsIsolatedAndFailureReportSent() {
+        TrackedLink badLink = link(1L, "https://github.com/u/bad");
+        badLink.addChat(10L);
+        TrackedLink goodLink = link(2L, "https://github.com/u/good");
+        goodLink.addChat(11L);
+
+        when(linkRepository.getLinksAfter(0L, 50)).thenReturn(List.of(badLink, goodLink));
+        when(linkRepository.getLinksAfter(2L, 50)).thenReturn(List.of());
+        when(checker.supports(any())).thenReturn(true);
+        when(checker.check(eq("https://github.com/u/bad"), any())).thenThrow(new RuntimeException("api error"));
+        LinkUpdate update = LinkUpdate.of("Good", "bob", Instant.now(), "ok", Instant.now());
+        when(checker.check(eq("https://github.com/u/good"), any())).thenReturn(Optional.of(update));
+
+        assertDoesNotThrow(() -> scheduler().checkLinks());
+
+        verify(notificationService).sendFailureReport(eq("https://github.com/u/bad"), anyList());
+        verify(notificationService).sendUpdate(eq(goodLink), eq(update));
+    }
+
+    // --- NFR-1.1: cursor-based batch pagination ---
+
+    @Test
+    void batchPagination_cursorAdvancesCorrectly() {
+        // batchSize=2 so each full page triggers next page fetch
+        props.setBatchSize(2);
+
+        TrackedLink link1 = link(1L, "https://github.com/u/r1");
+        TrackedLink link2 = link(2L, "https://github.com/u/r2");
+        TrackedLink link3 = link(3L, "https://github.com/u/r3");
+        List.of(link1, link2, link3).forEach(l -> l.addChat(1L));
+
+        when(linkRepository.getLinksAfter(0L, 2)).thenReturn(List.of(link1, link2));
+        when(linkRepository.getLinksAfter(2L, 2)).thenReturn(List.of(link3));
+        when(linkRepository.getLinksAfter(3L, 2)).thenReturn(List.of());
+        when(checker.supports(any())).thenReturn(false);
+
+        scheduler().checkLinks();
+
+        verify(linkRepository).getLinksAfter(0L, 2);
+        verify(linkRepository).getLinksAfter(2L, 2);
+        // third call: link3 < batchSize, loop ends — but if called it should return empty
+    }
+
+    @Test
+    void updateTimestampIsPersistedAfterUpdate() {
+        TrackedLink link = link(1L, "https://github.com/u/r");
+        link.addChat(5L);
+        Instant newTs = Instant.now();
+        LinkUpdate update = LinkUpdate.of("T", "u", newTs, "body", newTs);
+
+        when(linkRepository.getLinksAfter(0L, 50)).thenReturn(List.of(link));
+        when(linkRepository.getLinksAfter(1L, 50)).thenReturn(List.of());
+        when(checker.supports(any())).thenReturn(true);
+        when(checker.check(any(), any())).thenReturn(Optional.of(update));
+
+        scheduler().checkLinks();
+
+        verify(linkRepository).updateLastUpdatedAt(1L, newTs);
+        verify(notificationService).sendUpdate(link, update);
+    }
+
+    // --- Multiple checkers: first matching wins ---
+
+    @Test
+    void firstSupportingCheckerIsUsed() {
+        LinkUpdateChecker first = mock(LinkUpdateChecker.class);
+        LinkUpdateChecker second = mock(LinkUpdateChecker.class);
+        LinkUpdateScheduler sched =
+                new LinkUpdateScheduler(linkRepository, List.of(first, second), notificationService, props);
+
+        TrackedLink link = link(1L, "https://github.com/u/r");
+        link.addChat(1L);
+
+        when(linkRepository.getLinksAfter(0L, 50)).thenReturn(List.of(link));
+        when(linkRepository.getLinksAfter(1L, 50)).thenReturn(List.of());
+        when(first.supports(any())).thenReturn(true);
+        when(first.check(any(), any())).thenReturn(Optional.empty());
+
+        sched.checkLinks();
+
+        verify(first).check(any(), any());
+        verify(second, never()).check(any(), any());
+    }
+
+    // --- helpers ---
+
+    private static TrackedLink link(long id, String url) {
+        return new TrackedLink(id, url, List.of(), List.of());
     }
 }

@@ -1,75 +1,109 @@
 package backend.academy.linktracker.scrapper.service;
 
-import backend.academy.linktracker.scrapper.client.BotClient;
-import backend.academy.linktracker.scrapper.client.GithubClient;
-import backend.academy.linktracker.scrapper.client.StackoverflowClient;
 import backend.academy.linktracker.scrapper.domain.TrackedLink;
-import backend.academy.linktracker.scrapper.dto.LinkUpdateRequest;
+import backend.academy.linktracker.scrapper.dto.LinkUpdate;
+import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
 import backend.academy.linktracker.scrapper.repository.LinkRepository;
-import java.net.URI;
-import java.time.Instant;
+import jakarta.annotation.PreDestroy;
 import java.util.ArrayList;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import java.util.Optional;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class LinkUpdateScheduler {
 
     private final LinkRepository linkRepository;
-    private final GithubClient githubClient;
-    private final StackoverflowClient stackoverflowClient;
-    private final BotClient botClient;
+    private final List<LinkUpdateChecker> checkers;
+    private final LinkNotificationService notificationService;
+    private final SchedulerProperties schedulerProperties;
+    private final ExecutorService executorService;
+
+    public LinkUpdateScheduler(
+            LinkRepository linkRepository,
+            List<LinkUpdateChecker> checkers,
+            LinkNotificationService notificationService,
+            SchedulerProperties schedulerProperties) {
+        this.linkRepository = linkRepository;
+        this.checkers = checkers;
+        this.notificationService = notificationService;
+        this.schedulerProperties = schedulerProperties;
+        this.executorService = Executors.newFixedThreadPool(schedulerProperties.getThreadCount());
+    }
 
     @Scheduled(fixedDelayString = "${app.scheduler.delay:60000}")
     public void checkLinks() {
-        for (TrackedLink link : linkRepository.getAllTrackedLinks()) {
-            Instant externalUpdated = resolveLastUpdated(link.getUrl());
-            if (externalUpdated.isAfter(link.getLastUpdatedAt())) {
-                link.updateTimestamp(externalUpdated);
-                botClient.sendUpdate(new LinkUpdateRequest(
-                        link.getId(), link.getUrl(), "Найдено обновление", new ArrayList<>(link.getChatIds())));
+        long cursor = 0L;
+        int batchSize = schedulerProperties.getBatchSize();
+        int totalProcessed = 0;
+        List<TrackedLink> batch;
+
+        do {
+            batch = linkRepository.getLinksAfter(cursor, batchSize);
+            if (batch.isEmpty()) {
+                break;
             }
-        }
-        log.atDebug()
-                .addKeyValue("trackedLinks", linkRepository.getAllTrackedLinks().size())
-                .log("Links checked");
+            processBatchParallel(batch);
+            totalProcessed += batch.size();
+            cursor = batch.getLast().getId();
+        } while (batch.size() == batchSize);
+
+        log.atDebug().addKeyValue("totalProcessed", totalProcessed).log("Link check cycle complete");
     }
 
-    private Instant resolveLastUpdated(String url) {
-        try {
-            URI uri = URI.create(url);
-            if (uri.getHost() != null && uri.getHost().contains("github.com")) {
-                List<String> segments = splitPath(uri.getPath());
-                if (segments.size() >= 2) {
-                    return githubClient.fetchLastUpdated(segments.get(0), segments.get(1));
-                }
-            }
-            if (uri.getHost() != null && uri.getHost().contains("stackoverflow.com")) {
-                List<String> segments = splitPath(uri.getPath());
-                int idx = segments.indexOf("questions");
-                if (idx >= 0 && segments.size() > idx + 1) {
-                    return stackoverflowClient.fetchLastUpdated(Long.parseLong(segments.get(idx + 1)));
-                }
-            }
-        } catch (Exception e) {
-            log.atWarn().addKeyValue("url", url).setCause(e).log("Failed to check link update");
-        }
-        return Instant.EPOCH;
+    @PreDestroy
+    public void shutdown() {
+        executorService.shutdown();
     }
 
-    private List<String> splitPath(String path) {
-        String[] raw = path.split("/");
-        List<String> out = new ArrayList<>();
-        for (String p : raw) {
-            if (!p.isBlank()) {
-                out.add(p);
+    private void processBatchParallel(List<TrackedLink> batch) {
+        int threadCount = schedulerProperties.getThreadCount();
+        int subBatchSize = (int) Math.ceil((double) batch.size() / threadCount);
+
+        List<Future<?>> futures = new ArrayList<>();
+        for (int i = 0; i < batch.size(); i += subBatchSize) {
+            List<TrackedLink> subBatch = List.copyOf(batch.subList(i, Math.min(i + subBatchSize, batch.size())));
+            futures.add(executorService.submit(() -> processSubBatch(subBatch)));
+        }
+
+        for (Future<?> future : futures) {
+            try {
+                future.get();
+            } catch (Exception e) {
+                log.atWarn().setCause(e).log("Sub-batch task threw an unexpected exception");
             }
         }
-        return out;
+    }
+
+    private void processSubBatch(List<TrackedLink> subBatch) {
+        for (TrackedLink link : subBatch) {
+            try {
+                processLink(link);
+            } catch (Exception e) {
+                log.atWarn()
+                        .addKeyValue("url", link.getUrl())
+                        .setCause(e)
+                        .log("Failed to process link — sending failure report");
+                notificationService.sendFailureReport(link.getUrl(), new ArrayList<>(link.getChatIds()));
+            }
+        }
+    }
+
+    private void processLink(TrackedLink link) {
+        Optional<LinkUpdate> update = checkers.stream()
+                .filter(checker -> checker.supports(link.getUrl()))
+                .findFirst()
+                .flatMap(checker -> checker.check(link.getUrl(), link.getLastUpdatedAt()));
+
+        update.ifPresent(u -> {
+            linkRepository.updateLastUpdatedAt(link.getId(), u.newTimestamp());
+            notificationService.sendUpdate(link, u);
+        });
     }
 }
