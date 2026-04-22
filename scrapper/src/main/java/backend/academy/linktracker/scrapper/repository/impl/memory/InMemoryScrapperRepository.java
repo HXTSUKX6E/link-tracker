@@ -13,7 +13,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Repository;
 
 @Repository
-@ConditionalOnProperty(name = "app.database-access-type", havingValue = "in-memory")
+@ConditionalOnProperty(name = "app.database-access-type", havingValue = "memory")
 public class InMemoryScrapperRepository implements ScrapperRepository {
 
     private final Set<Long> chats = ConcurrentHashMap.newKeySet();
