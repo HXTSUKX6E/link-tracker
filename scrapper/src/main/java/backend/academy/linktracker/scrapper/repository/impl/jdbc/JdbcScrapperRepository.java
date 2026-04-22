@@ -3,8 +3,6 @@ package backend.academy.linktracker.scrapper.repository.impl.jdbc;
 import backend.academy.linktracker.scrapper.domain.TrackedLink;
 import backend.academy.linktracker.scrapper.exception.DuplicateLinkException;
 import backend.academy.linktracker.scrapper.repository.ScrapperRepository;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -13,7 +11,6 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -25,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 @ConditionalOnProperty(name = "app.database-access-type", havingValue = "sql", matchIfMissing = true)
 public class JdbcScrapperRepository implements ScrapperRepository {
 
-    private static final RowMapper<TrackedLinkRow> LINK_ROW_MAPPER = (rs, rowNum) -> mapRow(rs);
+    private static final TrackedLinkRowMapper LINK_ROW_MAPPER = TrackedLinkRowMapper.INSTANCE;
 
     private final NamedParameterJdbcTemplate jdbcTemplate;
 
@@ -200,42 +197,18 @@ public class JdbcScrapperRepository implements ScrapperRepository {
         List<TrackedLinkRow> rows = jdbcTemplate.query(sql, params, LINK_ROW_MAPPER);
         Map<Long, TrackedLink> grouped = new LinkedHashMap<>();
         for (TrackedLinkRow row : rows) {
-            TrackedLink link = grouped.computeIfAbsent(row.id(), id -> {
-                TrackedLink mapped = new TrackedLink(id, row.url(), split(row.tags()), split(row.filters()));
-                mapped.updateTimestamp(row.lastUpdatedAt());
-                return mapped;
-            });
+            TrackedLink link = grouped.computeIfAbsent(
+                    row.id(),
+                    id -> new TrackedLink(
+                            id,
+                            row.url(),
+                            TrackedLinkRowMapper.splitCsv(row.tags()),
+                            TrackedLinkRowMapper.splitCsv(row.filters()),
+                            row.lastUpdatedAt()));
             if (row.chatId() != null) {
                 link.addChat(row.chatId());
             }
         }
         return new ArrayList<>(grouped.values());
     }
-
-    private static TrackedLinkRow mapRow(ResultSet rs) throws SQLException {
-        return new TrackedLinkRow(
-                rs.getLong("id"),
-                rs.getString("url"),
-                rs.getString("tags"),
-                rs.getString("filters"),
-                rs.getTimestamp("last_updated_at").toInstant(),
-                (Long) rs.getObject("chat_id"));
-    }
-
-    private List<String> split(String value) {
-        if (value == null || value.isBlank()) {
-            return List.of();
-        }
-        String[] parts = value.split(",");
-        List<String> out = new ArrayList<>(parts.length);
-        for (String part : parts) {
-            if (!part.isBlank()) {
-                out.add(part.trim());
-            }
-        }
-        return out;
-    }
-
-    private record TrackedLinkRow(
-            long id, String url, String tags, String filters, Instant lastUpdatedAt, Long chatId) {}
 }

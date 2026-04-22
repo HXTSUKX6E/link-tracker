@@ -1,6 +1,5 @@
-package backend.academy.linktracker.scrapper.grpc;
+package backend.academy.linktracker.scrapper.client;
 
-import backend.academy.linktracker.scrapper.client.BotNotifierClient;
 import backend.academy.linktracker.scrapper.dto.LinkUpdateRequest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.protobuf.Empty;
