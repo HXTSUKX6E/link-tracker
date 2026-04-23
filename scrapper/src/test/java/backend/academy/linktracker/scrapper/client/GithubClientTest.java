@@ -7,8 +7,9 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import backend.academy.linktracker.scrapper.dto.LinkUpdate;
+import com.github.tomakehurst.wiremock.WireMockServer;
 import java.time.Instant;
-import java.util.Optional;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -20,7 +21,7 @@ import org.wiremock.spring.InjectWireMock;
 class GithubClientTest {
 
     @InjectWireMock
-    private com.github.tomakehurst.wiremock.WireMockServer wireMock;
+    private WireMockServer wireMock;
 
     private GithubClient client;
 
@@ -50,13 +51,13 @@ class GithubClientTest {
                                 """)));
 
         Instant since = Instant.parse("2024-01-01T00:00:00Z");
-        Optional<LinkUpdate> result = client.fetchLatestUpdate("owner", "repo", since);
+        List<LinkUpdate> results = client.fetchLatestUpdates("owner", "repo", since);
 
-        assertThat(result).isPresent();
-        assertThat(result.get().title()).isEqualTo("Fix critical bug");
-        assertThat(result.get().author()).isEqualTo("alice");
-        assertThat(result.get().bodyPreview()).isEqualTo("This is the body of the issue.");
-        assertThat(result.get().createdAt()).isEqualTo(Instant.parse("2024-06-01T12:00:00Z"));
+        assertThat(results).hasSize(1);
+        assertThat(results.getFirst().title()).isEqualTo("Fix critical bug");
+        assertThat(results.getFirst().author()).isEqualTo("alice");
+        assertThat(results.getFirst().bodyPreview()).isEqualTo("This is the body of the issue.");
+        assertThat(results.getFirst().createdAt()).isEqualTo(Instant.parse("2024-06-01T12:00:00Z"));
     }
 
     @Test
@@ -77,9 +78,9 @@ class GithubClientTest {
                                 """)));
 
         Instant since = Instant.parse("2024-01-01T00:00:00Z");
-        Optional<LinkUpdate> result = client.fetchLatestUpdate("owner", "repo", since);
+        List<LinkUpdate> results = client.fetchLatestUpdates("owner", "repo", since);
 
-        assertThat(result).isEmpty();
+        assertThat(results).isEmpty();
     }
 
     @Test
@@ -90,9 +91,9 @@ class GithubClientTest {
                         .withHeader("Content-Type", MediaType.APPLICATION_JSON_VALUE)
                         .withBody("[]")));
 
-        Optional<LinkUpdate> result = client.fetchLatestUpdate("owner", "repo", Instant.EPOCH);
+        List<LinkUpdate> results = client.fetchLatestUpdates("owner", "repo", Instant.EPOCH);
 
-        assertThat(result).isEmpty();
+        assertThat(results).isEmpty();
     }
 
     @Test
@@ -100,9 +101,9 @@ class GithubClientTest {
         stubFor(get(urlPathEqualTo("/repos/owner/repo/issues"))
                 .willReturn(aResponse().withStatus(500)));
 
-        Optional<LinkUpdate> result = client.fetchLatestUpdate("owner", "repo", Instant.EPOCH);
+        List<LinkUpdate> results = client.fetchLatestUpdates("owner", "repo", Instant.EPOCH);
 
-        assertThat(result).isEmpty();
+        assertThat(results).isEmpty();
     }
 
     @Test
@@ -123,9 +124,9 @@ class GithubClientTest {
                                 ]
                                 """.formatted(longBody))));
 
-        Optional<LinkUpdate> result = client.fetchLatestUpdate("owner", "repo", Instant.EPOCH);
+        List<LinkUpdate> results = client.fetchLatestUpdates("owner", "repo", Instant.EPOCH);
 
-        assertThat(result).isPresent();
-        assertThat(result.get().bodyPreview()).hasSize(200);
+        assertThat(results).hasSize(1);
+        assertThat(results.getFirst().bodyPreview()).hasSize(200);
     }
 }

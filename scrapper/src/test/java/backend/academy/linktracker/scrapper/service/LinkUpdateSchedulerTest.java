@@ -12,11 +12,12 @@ import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.scrapper.domain.TrackedLink;
 import backend.academy.linktracker.scrapper.dto.LinkUpdate;
+import backend.academy.linktracker.scrapper.dto.LinkUpdate.UpdateType;
 import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
 import backend.academy.linktracker.scrapper.repository.LinkRepository;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
+import java.util.concurrent.Executors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -40,7 +41,12 @@ class LinkUpdateSchedulerTest {
     }
 
     private LinkUpdateScheduler scheduler() {
-        return new LinkUpdateScheduler(linkRepository, List.of(checker), notificationService, props);
+        return new LinkUpdateScheduler(
+                linkRepository,
+                List.of(checker),
+                notificationService,
+                props,
+                Executors.newFixedThreadPool(props.getThreadCount()));
     }
 
     // --- FR-2.x: update detection and notification ---
@@ -59,8 +65,9 @@ class LinkUpdateSchedulerTest {
         // checker supports gh link, returns update; does not support SO link
         when(checker.supports("https://github.com/u/r")).thenReturn(true);
         when(checker.supports("https://stackoverflow.com/questions/123/test")).thenReturn(false);
-        LinkUpdate update = LinkUpdate.of("New Issue", "alice", Instant.now(), "body text", Instant.now());
-        when(checker.check(eq("https://github.com/u/r"), any())).thenReturn(Optional.of(update));
+        LinkUpdate update =
+                LinkUpdate.of("New Issue", "alice", Instant.now(), "body text", Instant.now(), UpdateType.GITHUB_ISSUE);
+        when(checker.check(eq("https://github.com/u/r"), any())).thenReturn(List.of(update));
 
         scheduler().checkLinks();
 
@@ -76,7 +83,7 @@ class LinkUpdateSchedulerTest {
         when(linkRepository.getLinksAfter(0L, 50)).thenReturn(List.of(link));
         when(linkRepository.getLinksAfter(1L, 50)).thenReturn(List.of());
         when(checker.supports(any())).thenReturn(true);
-        when(checker.check(any(), any())).thenReturn(Optional.empty());
+        when(checker.check(any(), any())).thenReturn(List.of());
 
         scheduler().checkLinks();
 
@@ -109,8 +116,8 @@ class LinkUpdateSchedulerTest {
         when(linkRepository.getLinksAfter(2L, 50)).thenReturn(List.of());
         when(checker.supports(any())).thenReturn(true);
         when(checker.check(eq("https://github.com/u/bad"), any())).thenThrow(new RuntimeException("api error"));
-        LinkUpdate update = LinkUpdate.of("Good", "bob", Instant.now(), "ok", Instant.now());
-        when(checker.check(eq("https://github.com/u/good"), any())).thenReturn(Optional.of(update));
+        LinkUpdate update = LinkUpdate.of("Good", "bob", Instant.now(), "ok", Instant.now(), UpdateType.GITHUB_ISSUE);
+        when(checker.check(eq("https://github.com/u/good"), any())).thenReturn(List.of(update));
 
         assertDoesNotThrow(() -> scheduler().checkLinks());
 
@@ -147,12 +154,12 @@ class LinkUpdateSchedulerTest {
         TrackedLink link = link(1L, "https://github.com/u/r");
         link.addChat(5L);
         Instant newTs = Instant.now();
-        LinkUpdate update = LinkUpdate.of("T", "u", newTs, "body", newTs);
+        LinkUpdate update = LinkUpdate.of("T", "u", newTs, "body", newTs, UpdateType.GITHUB_ISSUE);
 
         when(linkRepository.getLinksAfter(0L, 50)).thenReturn(List.of(link));
         when(linkRepository.getLinksAfter(1L, 50)).thenReturn(List.of());
         when(checker.supports(any())).thenReturn(true);
-        when(checker.check(any(), any())).thenReturn(Optional.of(update));
+        when(checker.check(any(), any())).thenReturn(List.of(update));
 
         scheduler().checkLinks();
 
@@ -166,8 +173,12 @@ class LinkUpdateSchedulerTest {
     void firstSupportingCheckerIsUsed() {
         LinkUpdateChecker first = mock(LinkUpdateChecker.class);
         LinkUpdateChecker second = mock(LinkUpdateChecker.class);
-        LinkUpdateScheduler sched =
-                new LinkUpdateScheduler(linkRepository, List.of(first, second), notificationService, props);
+        LinkUpdateScheduler sched = new LinkUpdateScheduler(
+                linkRepository,
+                List.of(first, second),
+                notificationService,
+                props,
+                Executors.newFixedThreadPool(props.getThreadCount()));
 
         TrackedLink link = link(1L, "https://github.com/u/r");
         link.addChat(1L);
@@ -175,7 +186,7 @@ class LinkUpdateSchedulerTest {
         when(linkRepository.getLinksAfter(0L, 50)).thenReturn(List.of(link));
         when(linkRepository.getLinksAfter(1L, 50)).thenReturn(List.of());
         when(first.supports(any())).thenReturn(true);
-        when(first.check(any(), any())).thenReturn(Optional.empty());
+        when(first.check(any(), any())).thenReturn(List.of());
 
         sched.checkLinks();
 

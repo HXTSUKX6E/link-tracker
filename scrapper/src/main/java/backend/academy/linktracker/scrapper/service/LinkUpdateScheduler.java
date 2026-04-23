@@ -4,13 +4,12 @@ import backend.academy.linktracker.scrapper.domain.TrackedLink;
 import backend.academy.linktracker.scrapper.dto.LinkUpdate;
 import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
 import backend.academy.linktracker.scrapper.repository.LinkRepository;
-import jakarta.annotation.PreDestroy;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -29,12 +28,13 @@ public class LinkUpdateScheduler {
             LinkRepository linkRepository,
             List<LinkUpdateChecker> checkers,
             LinkNotificationService notificationService,
-            SchedulerProperties schedulerProperties) {
+            SchedulerProperties schedulerProperties,
+            ExecutorService executorService) {
         this.linkRepository = linkRepository;
         this.checkers = checkers;
         this.notificationService = notificationService;
         this.schedulerProperties = schedulerProperties;
-        this.executorService = Executors.newFixedThreadPool(schedulerProperties.getThreadCount());
+        this.executorService = executorService;
     }
 
     @Scheduled(fixedDelayString = "${app.scheduler.delay:60000}")
@@ -57,27 +57,20 @@ public class LinkUpdateScheduler {
         log.atDebug().addKeyValue("totalProcessed", totalProcessed).log("Link check cycle complete");
     }
 
-    @PreDestroy
-    public void shutdown() {
-        executorService.shutdown();
-    }
-
     private void processBatchParallel(List<TrackedLink> batch) {
         int threadCount = schedulerProperties.getThreadCount();
         int subBatchSize = (int) Math.ceil((double) batch.size() / threadCount);
 
-        List<Future<?>> futures = new ArrayList<>();
+        List<CompletableFuture<Void>> futures = new ArrayList<>();
         for (int i = 0; i < batch.size(); i += subBatchSize) {
             List<TrackedLink> subBatch = List.copyOf(batch.subList(i, Math.min(i + subBatchSize, batch.size())));
-            futures.add(executorService.submit(() -> processSubBatch(subBatch)));
+            futures.add(CompletableFuture.runAsync(() -> processSubBatch(subBatch), executorService));
         }
 
-        for (Future<?> future : futures) {
-            try {
-                future.get();
-            } catch (Exception e) {
-                log.atWarn().setCause(e).log("Sub-batch task threw an unexpected exception");
-            }
+        try {
+            CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new)).join();
+        } catch (Exception e) {
+            log.atWarn().setCause(e).log("Batch processing encountered an error");
         }
     }
 
@@ -96,14 +89,20 @@ public class LinkUpdateScheduler {
     }
 
     private void processLink(TrackedLink link) {
-        Optional<LinkUpdate> update = checkers.stream()
+        List<LinkUpdate> updates = checkers.stream()
                 .filter(checker -> checker.supports(link.getUrl()))
                 .findFirst()
-                .flatMap(checker -> checker.check(link.getUrl(), link.getLastUpdatedAt()));
+                .map(checker -> checker.check(link.getUrl(), link.getLastUpdatedAt()))
+                .orElse(List.of());
 
-        update.ifPresent(u -> {
-            linkRepository.updateLastUpdatedAt(link.getId(), u.newTimestamp());
-            notificationService.sendUpdate(link, u);
-        });
+        if (updates.isEmpty()) {
+            return;
+        }
+        Instant maxTimestamp = updates.stream()
+                .map(LinkUpdate::newTimestamp)
+                .max(Comparator.naturalOrder())
+                .orElseThrow();
+        linkRepository.updateLastUpdatedAt(link.getId(), maxTimestamp);
+        updates.forEach(u -> notificationService.sendUpdate(link, u));
     }
 }

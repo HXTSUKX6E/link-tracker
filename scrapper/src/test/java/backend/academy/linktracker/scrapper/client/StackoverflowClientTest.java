@@ -7,8 +7,9 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import backend.academy.linktracker.scrapper.dto.LinkUpdate;
+import com.github.tomakehurst.wiremock.WireMockServer;
 import java.time.Instant;
-import java.util.Optional;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -20,7 +21,7 @@ import org.wiremock.spring.InjectWireMock;
 class StackoverflowClientTest {
 
     @InjectWireMock
-    private com.github.tomakehurst.wiremock.WireMockServer wireMock;
+    private WireMockServer wireMock;
 
     private StackoverflowClient client;
 
@@ -48,12 +49,12 @@ class StackoverflowClientTest {
         stubQuestionTitle("How to do X?");
 
         Instant since = Instant.ofEpochSecond(1_000_000);
-        Optional<LinkUpdate> result = client.fetchLatestAnswer(42L, since);
+        List<LinkUpdate> results = client.fetchLatestAnswers(42L, since);
 
-        assertThat(result).isPresent();
-        assertThat(result.get().title()).isEqualTo("How to do X?");
-        assertThat(result.get().author()).isEqualTo("carol");
-        assertThat(result.get().bodyPreview()).isEqualTo("Here is my answer.");
+        assertThat(results).hasSize(1);
+        assertThat(results.getFirst().title()).isEqualTo("How to do X?");
+        assertThat(results.getFirst().author()).isEqualTo("carol");
+        assertThat(results.getFirst().bodyPreview()).isEqualTo("Here is my answer.");
     }
 
     @Test
@@ -71,9 +72,9 @@ class StackoverflowClientTest {
                 """);
 
         Instant since = Instant.ofEpochSecond(1_000_000);
-        Optional<LinkUpdate> result = client.fetchLatestAnswer(42L, since);
+        List<LinkUpdate> results = client.fetchLatestAnswers(42L, since);
 
-        assertThat(result).isEmpty();
+        assertThat(results).isEmpty();
     }
 
     @Test
@@ -82,9 +83,9 @@ class StackoverflowClientTest {
                 {"items": []}
                 """);
 
-        Optional<LinkUpdate> result = client.fetchLatestAnswer(42L, Instant.EPOCH);
+        List<LinkUpdate> results = client.fetchLatestAnswers(42L, Instant.EPOCH);
 
-        assertThat(result).isEmpty();
+        assertThat(results).isEmpty();
     }
 
     @Test
@@ -92,9 +93,9 @@ class StackoverflowClientTest {
         stubFor(get(urlPathEqualTo("/questions/42/answers"))
                 .willReturn(aResponse().withStatus(500)));
 
-        Optional<LinkUpdate> result = client.fetchLatestAnswer(42L, Instant.EPOCH);
+        List<LinkUpdate> results = client.fetchLatestAnswers(42L, Instant.EPOCH);
 
-        assertThat(result).isEmpty();
+        assertThat(results).isEmpty();
     }
 
     @Test
@@ -113,10 +114,10 @@ class StackoverflowClientTest {
                 """.formatted(longAnswer));
         stubQuestionTitle("Long answer question");
 
-        Optional<LinkUpdate> result = client.fetchLatestAnswer(42L, Instant.EPOCH);
+        List<LinkUpdate> results = client.fetchLatestAnswers(42L, Instant.EPOCH);
 
-        assertThat(result).isPresent();
-        assertThat(result.get().bodyPreview()).hasSize(200);
+        assertThat(results).hasSize(1);
+        assertThat(results.getFirst().bodyPreview()).hasSize(200);
     }
 
     private void stubAnswers(String body) {

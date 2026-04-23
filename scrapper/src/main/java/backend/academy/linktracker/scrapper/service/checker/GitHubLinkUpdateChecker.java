@@ -5,7 +5,7 @@ import backend.academy.linktracker.scrapper.dto.LinkUpdate;
 import backend.academy.linktracker.scrapper.service.LinkUpdateChecker;
 import backend.academy.linktracker.scrapper.util.LinkUrlParser;
 import java.time.Instant;
-import java.util.Optional;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -21,8 +21,9 @@ public class GitHubLinkUpdateChecker implements LinkUpdateChecker {
     }
 
     @Override
-    public Optional<LinkUpdate> check(String url, Instant since) {
+    public List<LinkUpdate> check(String url, Instant since) {
         return LinkUrlParser.parseGitHubRepo(url)
-                .flatMap(repo -> githubClient.fetchLatestUpdate(repo.owner(), repo.repo(), since));
+                .map(repo -> githubClient.fetchLatestUpdates(repo.owner(), repo.repo(), since))
+                .orElse(List.of());
     }
 }

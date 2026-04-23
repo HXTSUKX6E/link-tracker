@@ -2,11 +2,11 @@ package backend.academy.linktracker.scrapper.service;
 
 import backend.academy.linktracker.scrapper.dto.LinkUpdate;
 import java.time.Instant;
-import java.util.Optional;
+import java.util.List;
 
 public interface LinkUpdateChecker {
 
     boolean supports(String url);
 
-    Optional<LinkUpdate> check(String url, Instant since);
+    List<LinkUpdate> check(String url, Instant since);
 }

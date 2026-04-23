@@ -19,7 +19,7 @@ public class HttpLinkNotificationService implements LinkNotificationService {
 
     private static final DateTimeFormatter DATE_FMT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.of("UTC"));
-    private static final String UPDATE_FORMAT = "%s%nАвтор: %s%nДата: %s%n%s";
+    private static final String UPDATE_FORMAT = "%s%n%s%nАвтор: %s%nДата: %s%n%s";
 
     private final BotNotifierClient botNotifierClient;
 
@@ -48,8 +48,10 @@ public class HttpLinkNotificationService implements LinkNotificationService {
     }
 
     private String buildDescription(LinkUpdate update) {
+        String typeLabel = update.type() != null ? update.type().getLabel() : "";
         return String.format(
                 UPDATE_FORMAT,
+                typeLabel,
                 update.title() != null ? update.title() : "",
                 update.author() != null ? update.author() : "",
                 DATE_FMT.format(update.createdAt()),

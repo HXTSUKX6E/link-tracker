@@ -5,7 +5,8 @@ import backend.academy.linktracker.scrapper.dto.LinkUpdate;
 import backend.academy.linktracker.scrapper.service.LinkUpdateChecker;
 import backend.academy.linktracker.scrapper.util.LinkUrlParser;
 import java.time.Instant;
-import java.util.Optional;
+import java.util.List;
+import java.util.OptionalLong;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -21,10 +22,11 @@ public class StackOverflowLinkUpdateChecker implements LinkUpdateChecker {
     }
 
     @Override
-    public Optional<LinkUpdate> check(String url, Instant since) {
-        return LinkUrlParser.parseStackOverflowQuestionId(url).stream()
-                .mapToObj(id -> stackoverflowClient.fetchLatestAnswer(id, since))
-                .findFirst()
-                .orElse(Optional.empty());
+    public List<LinkUpdate> check(String url, Instant since) {
+        OptionalLong questionId = LinkUrlParser.parseStackOverflowQuestionId(url);
+        if (questionId.isEmpty()) {
+            return List.of();
+        }
+        return stackoverflowClient.fetchLatestAnswers(questionId.getAsLong(), since);
     }
 }
