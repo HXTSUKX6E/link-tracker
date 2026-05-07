@@ -53,6 +53,7 @@ public class JdbcOutboxRepository implements OutboxRepository {
         jdbc.update(sql, new MapSqlParameterSource("id", id));
     }
 
+    @SuppressWarnings("PMD.UnusedFormalParameter")
     private OutboxEvent mapRow(ResultSet rs, int rowNum) throws SQLException {
         Timestamp createdAt = rs.getTimestamp("created_at");
         return OutboxEvent.builder()
