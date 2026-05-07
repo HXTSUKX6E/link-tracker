@@ -6,9 +6,8 @@ import org.springframework.context.annotation.Bean;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @TestConfiguration(proxyBeanMethods = false)
-class TestcontainersConfiguration {
+public class TestcontainersConfiguration {
 
-    // Add your container definitions here
     @Bean
     @ServiceConnection
     PostgreSQLContainer postgresContainer() {
@@ -16,7 +15,6 @@ class TestcontainersConfiguration {
                 .withDatabaseName("scrapper")
                 .withUsername("postgres")
                 .withPassword("postgres")
-                // .withInitScript("schema.sql");
                 .withInitScript("migrations/001-init-schema.sql");
     }
 }
