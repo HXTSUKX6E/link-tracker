@@ -9,6 +9,7 @@ import com.example.notification.LinkUpdateEvent;
 import com.pengrad.telegrambot.TelegramBot;
 import java.time.Duration;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,6 +24,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.utility.DockerImageName;
 
+@Tag("integration")
 @SpringBootTest
 @Testcontainers
 @DirtiesContext
