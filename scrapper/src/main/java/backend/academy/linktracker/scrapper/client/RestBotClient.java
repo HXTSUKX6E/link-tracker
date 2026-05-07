@@ -10,7 +10,7 @@ import org.springframework.web.client.RestClient;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-@ConditionalOnProperty(prefix = "app.bot", name = "protocol", havingValue = "rest", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "app.bot", name = "protocol", havingValue = "rest")
 public class RestBotClient implements BotNotifierClient {
 
     private final RestClient botRestClient;

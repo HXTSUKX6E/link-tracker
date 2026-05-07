@@ -23,18 +23,21 @@ public class LinkUpdateScheduler {
     private final LinkNotificationService notificationService;
     private final SchedulerProperties schedulerProperties;
     private final ExecutorService executorService;
+    private final TransactionalLinkUpdateService transactionalService;
 
     public LinkUpdateScheduler(
             LinkRepository linkRepository,
             List<LinkUpdateChecker> checkers,
             LinkNotificationService notificationService,
             SchedulerProperties schedulerProperties,
-            ExecutorService executorService) {
+            ExecutorService executorService,
+            TransactionalLinkUpdateService transactionalService) {
         this.linkRepository = linkRepository;
         this.checkers = checkers;
         this.notificationService = notificationService;
         this.schedulerProperties = schedulerProperties;
         this.executorService = executorService;
+        this.transactionalService = transactionalService;
     }
 
     @Scheduled(fixedDelayString = "${app.scheduler.delay:60000}")
@@ -102,7 +105,6 @@ public class LinkUpdateScheduler {
                 .map(LinkUpdate::newTimestamp)
                 .max(Comparator.naturalOrder())
                 .orElseThrow();
-        linkRepository.updateLastUpdatedAt(link.getId(), maxTimestamp);
-        updates.forEach(u -> notificationService.sendUpdate(link, u));
+        transactionalService.updateAndNotify(link, updates, maxTimestamp);
     }
 }
