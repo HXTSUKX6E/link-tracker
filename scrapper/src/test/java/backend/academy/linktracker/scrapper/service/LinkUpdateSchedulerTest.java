@@ -26,6 +26,7 @@ class LinkUpdateSchedulerTest {
     private LinkRepository linkRepository;
     private LinkUpdateChecker checker;
     private LinkNotificationService notificationService;
+    private TransactionalLinkUpdateService transactionalService;
     private SchedulerProperties props;
 
     @BeforeEach
@@ -33,6 +34,7 @@ class LinkUpdateSchedulerTest {
         linkRepository = mock(LinkRepository.class);
         checker = mock(LinkUpdateChecker.class);
         notificationService = mock(LinkNotificationService.class);
+        transactionalService = new TransactionalLinkUpdateService(linkRepository, notificationService);
 
         props = new SchedulerProperties();
         props.setBatchSize(50);
@@ -46,10 +48,9 @@ class LinkUpdateSchedulerTest {
                 List.of(checker),
                 notificationService,
                 props,
-                Executors.newFixedThreadPool(props.getThreadCount()));
+                Executors.newFixedThreadPool(props.getThreadCount()),
+                transactionalService);
     }
-
-    // --- FR-2.x: update detection and notification ---
 
     @Test
     void sendsUpdateOnlyForChangedLinks() {
@@ -62,7 +63,6 @@ class LinkUpdateSchedulerTest {
         when(linkRepository.getLinksAfter(0L, 50)).thenReturn(List.of(ghLink, soLink));
         when(linkRepository.getLinksAfter(2L, 50)).thenReturn(List.of());
 
-        // checker supports gh link, returns update; does not support SO link
         when(checker.supports("https://github.com/u/r")).thenReturn(true);
         when(checker.supports("https://stackoverflow.com/questions/123/test")).thenReturn(false);
         LinkUpdate update =
@@ -103,8 +103,6 @@ class LinkUpdateSchedulerTest {
         verifyNoInteractions(notificationService);
     }
 
-    // --- NFR-1.2: error isolation ---
-
     @Test
     void checkerExceptionIsIsolatedAndFailureReportSent() {
         TrackedLink badLink = link(1L, "https://github.com/u/bad");
@@ -125,11 +123,8 @@ class LinkUpdateSchedulerTest {
         verify(notificationService).sendUpdate(eq(goodLink), eq(update));
     }
 
-    // --- NFR-1.1: cursor-based batch pagination ---
-
     @Test
     void batchPagination_cursorAdvancesCorrectly() {
-        // batchSize=2 so each full page triggers next page fetch
         props.setBatchSize(2);
 
         TrackedLink link1 = link(1L, "https://github.com/u/r1");
@@ -146,7 +141,6 @@ class LinkUpdateSchedulerTest {
 
         verify(linkRepository).getLinksAfter(0L, 2);
         verify(linkRepository).getLinksAfter(2L, 2);
-        // third call: link3 < batchSize, loop ends — but if called it should return empty
     }
 
     @Test
@@ -167,8 +161,6 @@ class LinkUpdateSchedulerTest {
         verify(notificationService).sendUpdate(link, update);
     }
 
-    // --- Multiple checkers: first matching wins ---
-
     @Test
     void firstSupportingCheckerIsUsed() {
         LinkUpdateChecker first = mock(LinkUpdateChecker.class);
@@ -178,7 +170,8 @@ class LinkUpdateSchedulerTest {
                 List.of(first, second),
                 notificationService,
                 props,
-                Executors.newFixedThreadPool(props.getThreadCount()));
+                Executors.newFixedThreadPool(props.getThreadCount()),
+                transactionalService);
 
         TrackedLink link = link(1L, "https://github.com/u/r");
         link.addChat(1L);
@@ -193,8 +186,6 @@ class LinkUpdateSchedulerTest {
         verify(first).check(any(), any());
         verify(second, never()).check(any(), any());
     }
-
-    // --- helpers ---
 
     private static TrackedLink link(long id, String url) {
         return new TrackedLink(id, url, List.of(), List.of());
