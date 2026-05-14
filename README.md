@@ -2,24 +2,159 @@
 
 LinkTracker – Telegram-бот, который отслеживает изменения на веб-страницах и оперативно информирует пользователя о них.
 
-Это шаблон проекта, который вам необходимо взять за основу для разработки своей системы.
-В данном файле должна находиться инструкция для ассистента по запуску и настройке бота.
-
 Полезную для разработки проекта информацию вы можете найти в файле [HELP.md](./HELP.md).
 
-**Для старта проекта необходимо:**
-1. Создать файл окружения (.env) в корне проекта(\link-tracker),
-где указать следующие параметры:
+## Запуск проекта
 
-![img_1.png](img_1.png)
+**1. Создать файл `.env` в корне проекта** со следующими параметрами:
 
-Для консоли:  
-- echo $env:TELEGRAM_TOKEN  для Bash  
-- export TELEGRAM_TOKEN для Linux\MacOs
+```
+TELEGRAM_TOKEN=<your-token>
+SCRAPPER_DB_URL=jdbc:postgresql://localhost:5432/scrapper
+SCRAPPER_DB_USERNAME=postgres
+SCRAPPER_DB_PASSWORD=postgres
+GITHUB_TOKEN=<your-token>
+STACKOVERFLOW_KEY=<key>
+STACKOVERFLOW_ACCESS_KEY=<access-key>
+VALKEY_HOST=localhost
+VALKEY_PORT=6379
+```
 
-(токен можно взять мой: **8535763156:AAFHtRpUuKkG8xRJtG_oVvwfw-PesGkeCYg**)
+Токен бота: **8535763156:AAFHtRpUuKkG8xRJtG_oVvwfw-PesGkeCYg**
 
-2. mvn spring-boot:run - старт из корня проекта.
-3. Открыть и потыкать бота: @link_tracker_26_bot
-4. Чтобы прошли все тесты (е2е) -> открыть Docker Desktop
+**2. Запустить инфраструктуру через Docker Compose:**
+
+```bash
+docker compose up -d
+```
+
+Это поднимет: PostgreSQL, Kafka (3 ноды), Schema Registry и **кластер Valkey из 3 нод**.
+
+**3. Запустить приложение:**
+
+```bash
+mvn spring-boot:run
+```
+
+**4. Для запуска всех тестов (e2e) необходим Docker Desktop.**
+
+Бот доступен: [@link_tracker_26_bot](https://t.me/link_tracker_26_bot)
+
+---
+
+## Кэширование (Valkey)
+
+Scrapper API кэширует ответ `GET /links` в Valkey (Redis-совместимая БД).
+
+### Как работает
+
+|              Событие              |                    Действие с кэшем                    |
+|-----------------------------------|--------------------------------------------------------|
+| `GET /links` (первый вызов)       | Результат сохраняется в кэш с ключом `links::<chatId>` |
+| `GET /links` (повторный вызов)    | Возвращается из кэша без обращения к БД                |
+| `POST /links` (добавление ссылки) | Кэш для данного `chatId` инвалидируется                |
+| `DELETE /links` (удаление ссылки) | Кэш для данного `chatId` инвалидируется                |
+
+### Конфигурация
+
+Все параметры Valkey задаются в `application.yaml` или через переменные окружения:
+
+```yaml
+spring:
+  data:
+    redis:
+      host: ${VALKEY_HOST:localhost}   # хост Valkey
+      port: ${VALKEY_PORT:6379}        # порт Valkey
+
+app:
+  cache:
+    links-ttl: ${CACHE_LINKS_TTL:PT5M}           # TTL записей в кэше (по умолчанию 5 минут)
+    client-side-enabled: ${CACHE_CLIENT_SIDE_ENABLED:true}  # Lettuce CSC, default включён
+```
+
+Для подключения к **кластеру** (используется в docker-compose) задайте:
+
+```
+SPRING_DATA_REDIS_CLUSTER_NODES=valkey1:6379,valkey2:6379,valkey3:6379
+```
+
+### Кластер Valkey в docker-compose
+
+Docker Compose разворачивает отказоустойчивый кластер из **3 мастер-нод**:
+
+```
+valkey1  →  порт 7001
+valkey2  →  порт 7002
+valkey3  →  порт 7003
+```
+
+Кластер создаётся автоматически контейнером `valkey-cluster-init` после старта всех нод.
+Допускает отказ одной из нод без потери доступности к остальным шардам.
+
+---
+
+## Client Side Caching (CSC)
+
+По умолчанию используется двухуровневый кэш на базе [Lettuce Client-Side Caching](https://valkey.io/topics/client-side-caching/):
+
+| Уровень |                 Хранилище                  |         Доступ          |
+|---------|--------------------------------------------|-------------------------|
+| L1      | Локальный `ConcurrentHashMap` (in-process) | ~мкс, без сети          |
+| L2      | Valkey/Redis                               | ~мс, сетевой round-trip |
+
+**Как работает инвалидация L1:**
+
+Lettuce отправляет `CLIENT TRACKING ON BCAST PREFIX links::` при старте. Когда `@CacheEvict`
+удаляет ключ из Valkey, сервер рассылает `__redis__:invalidate` всем подписчикам с совпадающим
+префиксом — Lettuce получает сообщение и автоматически удаляет ключ из локальной карты.
+Это обеспечивает согласованность L1 **во всех экземплярах** приложения без лишней координации.
+
+Отключить CSC и использовать только Redis L2:
+
+```
+CACHE_CLIENT_SIDE_ENABLED=false
+```
+
+---
+
+## Нагрузочные тесты
+
+Тест `CacheLoadTest` (тег `load`) измеряет среднее время `GET /links` в трёх сценариях:
+
+- **No cache** — каждый запрос идёт в PostgreSQL
+- **Redis L2** — ответ из Valkey
+- **CSC L1** — ответ из локального `ConcurrentHashMap`
+
+Запуск:
+
+```bash
+./mvnw test -pl scrapper -Dtest=CacheLoadTest -Djacoco.skip=true
+```
+
+Отчёт записывается в `scrapper/target/cache-performance-report.md`.
+
+---
+
+## Команды разработки
+
+```bash
+# Сборка без тестов
+./mvnw package -DskipTests=true -Djacoco.skip=true
+
+# Все тесты (требует Docker Desktop)
+./mvnw verify
+
+# Тесты scrapper
+./mvnw verify -pl scrapper
+
+# Тесты кэша (стандартный Redis)
+./mvnw test -pl scrapper -Dtest=ValkeyCacheTest
+
+# Тесты Client Side Caching
+./mvnw test -pl scrapper -Dtest=ClientSideCacheTest
+
+# Нагрузочный тест
+./mvnw test -pl scrapper -Dtest=CacheLoadTest -Djacoco.skip=true
+
+```
 

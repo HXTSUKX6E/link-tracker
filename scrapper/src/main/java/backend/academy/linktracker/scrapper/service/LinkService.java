@@ -12,6 +12,8 @@ import backend.academy.linktracker.scrapper.repository.ChatRepository;
 import backend.academy.linktracker.scrapper.repository.LinkRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -29,6 +31,7 @@ public class LinkService {
         return chatRepository.deleteChat(chatId);
     }
 
+    @CacheEvict(value = "links", key = "#chatId")
     public LinkResponse addLink(long chatId, AddLinkRequest request) {
         if (!chatRepository.chatExists(chatId)) {
             throw new ChatNotFoundException();
@@ -41,6 +44,7 @@ public class LinkService {
         }
     }
 
+    @CacheEvict(value = "links", key = "#chatId")
     public LinkResponse removeLink(long chatId, RemoveLinkRequest request) {
         if (!chatRepository.chatExists(chatId)) {
             throw new ChatNotFoundException();
@@ -52,6 +56,7 @@ public class LinkService {
         return toResponse(link);
     }
 
+    @Cacheable(value = "links", key = "#chatId")
     public ListLinksResponse listLinks(long chatId) {
         if (!chatRepository.chatExists(chatId)) {
             throw new ChatNotFoundException();
