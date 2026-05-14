@@ -25,7 +25,7 @@ public class JdbcOutboxRepository implements OutboxRepository {
         String sql = """
                 INSERT INTO outbox_events (aggregate_id, event_type, payload)
                 VALUES (:aggregateId, :eventType, :payload::jsonb)
-                """;
+                """.trim();
         jdbc.update(
                 sql,
                 Map.of(
@@ -43,7 +43,7 @@ public class JdbcOutboxRepository implements OutboxRepository {
                 ORDER BY created_at
                 LIMIT :limit
                 FOR UPDATE SKIP LOCKED
-                """;
+                """.trim();
         return jdbc.query(sql, Map.of("limit", limit), this::mapRow);
     }
 
