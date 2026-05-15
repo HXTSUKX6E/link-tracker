@@ -6,6 +6,12 @@ spring:
     name: scrapper
   config:
     import: optional:file:.env[.properties]
+  data:
+    redis:
+      host: ${VALKEY_HOST:localhost}
+      port: ${VALKEY_PORT:6379}
+      timeout: 2000ms
+      connect-timeout: 2000ms
   datasource:
     url: ${SCRAPPER_DB_URL:jdbc:postgresql://localhost:5432/scrapper}
     username: ${SCRAPPER_DB_USERNAME:postgres}
@@ -47,3 +53,6 @@ app:
     delay: 60000
     batch-size: 100
     thread-count: 4
+  cache:
+    links-ttl: ${CACHE_LINKS_TTL:PT5M}
+    client-side-enabled: ${CACHE_CLIENT_SIDE_ENABLED:true}
