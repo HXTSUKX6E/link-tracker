@@ -13,4 +13,12 @@
             endDelimiter=";"/>
     </changeSet>
 
+    <changeSet id="002-outbox" author="dimasalnikov">
+        <sqlFile
+            path="migrations/002-outbox.sql"
+            relativeToChangelogFile="false"
+            splitStatements="true"
+            endDelimiter=";"/>
+    </changeSet>
+
 </databaseChangeLog>

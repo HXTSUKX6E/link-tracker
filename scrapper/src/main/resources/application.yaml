@@ -16,6 +16,13 @@ spring:
     jpa:
       hibernate:
         ddl-auto: none
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
+      properties:
+        schema.registry.url: ${SCHEMA_REGISTRY_URL:http://localhost:8082}
 
 app:
   database-access-type: ${SCRAPPER_DB_ACCESS_TYPE:sql}
@@ -26,9 +33,16 @@ app:
     token: ${GITHUB_TOKEN:test-token}
   bot:
     base-url: ${BOT_BASE_URL:http://localhost:8080}
-    protocol: ${BOT_PROTOCOL:rest}
+    protocol: ${BOT_PROTOCOL:kafka-outbox}
     grpc-host: ${BOT_GRPC_HOST:localhost}
     grpc-port: ${BOT_GRPC_PORT:8090}
+  kafka:
+    topic: link-updates
+    topic-partitions: 3
+    topic-replicas: 3
+  outbox:
+    poll-interval: 5000
+    batch-size: 100
   scheduler:
     delay: 60000
     batch-size: 100
