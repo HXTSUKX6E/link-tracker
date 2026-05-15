@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -101,6 +102,30 @@ public class OrmLinkRepository implements LinkRepository {
 
         List<TrackedLink> result = new ArrayList<>();
         for (LinkEntity link : linkJpaRepository.findAll()) {
+            List<Long> chats = chatsByLink.getOrDefault(link.getId(), List.of());
+            if (!chats.isEmpty()) {
+                result.add(toTracked(link, chats));
+            }
+        }
+        return result;
+    }
+
+    @Override
+    public List<TrackedLink> getLinksAfter(long afterId, int limit) {
+        List<LinkEntity> entities =
+                linkJpaRepository.findByIdGreaterThanOrderByIdAsc(afterId, PageRequest.of(0, limit));
+        List<Long> linkIds = entities.stream().map(LinkEntity::getId).toList();
+        if (linkIds.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, List<Long>> chatsByLink = new HashMap<>();
+        for (var relation : chatLinkJpaRepository.findAllByIdLinkIdIn(linkIds)) {
+            chatsByLink
+                    .computeIfAbsent(relation.getId().getLinkId(), it -> new ArrayList<>())
+                    .add(relation.getId().getChatId());
+        }
+        List<TrackedLink> result = new ArrayList<>();
+        for (LinkEntity link : entities) {
             List<Long> chats = chatsByLink.getOrDefault(link.getId(), List.of());
             if (!chats.isEmpty()) {
                 result.add(toTracked(link, chats));

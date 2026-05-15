@@ -127,6 +127,20 @@ public class JdbcScrapperRepository implements ScrapperRepository {
     }
 
     @Override
+    public List<TrackedLink> getLinksAfter(long afterId, int limit) {
+        return findLinks(
+                """
+            select l.id, l.url, l.tags, l."filters", l.last_updated_at, cl.chat_id
+            from links l
+            join chat_links cl on cl.link_id = l.id
+            where l.id in (
+                select id from links where id > :afterId order by id limit :limit
+            )
+            order by l.id
+            """, new MapSqlParameterSource().addValue("afterId", afterId).addValue("limit", limit));
+    }
+
+    @Override
     public void updateLastUpdatedAt(long linkId, Instant lastUpdatedAt) {
         jdbcTemplate.update(
                 "update links set last_updated_at = :updatedAt where id = :linkId",

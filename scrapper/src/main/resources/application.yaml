@@ -31,3 +31,5 @@ app:
     grpc-port: ${BOT_GRPC_PORT:8090}
   scheduler:
     delay: 60000
+    batch-size: 100
+    thread-count: 4

@@ -11,6 +11,8 @@ public interface ChatLinkJpaRepository extends JpaRepository<ChatLinkEntity, Cha
 
     List<ChatLinkEntity> findAllByIdLinkId(Long linkId);
 
+    List<ChatLinkEntity> findAllByIdLinkIdIn(List<Long> linkIds);
+
     boolean existsByIdChatIdAndIdLinkId(Long chatId, Long linkId);
 
     void deleteAllByIdChatId(Long chatId);
