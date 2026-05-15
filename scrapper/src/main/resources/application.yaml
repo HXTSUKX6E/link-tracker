@@ -4,10 +4,19 @@ server:
 spring:
   application:
     name: scrapper
+  config:
+    import: optional:file:.env[.properties]
 
 app:
   stackoverflow:
-    key: ${STACKOVERFLOW_KEY} # Use env variable. DO NOT KEEP TOKEN HERE
-    access-token: ${STACKOVERFLOW_ACCESS_KEY} # Use env variable. DO NOT KEEP TOKEN HERE
+    key: ${STACKOVERFLOW_KEY:test-key}
+    access-token: ${STACKOVERFLOW_ACCESS_KEY:test-access-key}
   github:
-    token: ${GITHUB_TOKEN} # Use env variable. DO NOT KEEP TOKEN HERE
+    token: ${GITHUB_TOKEN:test-token}
+  bot:
+    base-url: ${BOT_BASE_URL:http://localhost:8080}
+    protocol: ${BOT_PROTOCOL:rest}
+    grpc-host: ${BOT_GRPC_HOST:localhost}
+    grpc-port: ${BOT_GRPC_PORT:8090}
+  scheduler:
+    delay: 60000

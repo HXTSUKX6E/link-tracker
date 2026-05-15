@@ -3,13 +3,14 @@ package backend.academy.linktracker.bot.telegram.command;
 import java.util.Comparator;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
 public class HelpCommandHandler implements BotCommandHandler {
 
-    private final CommandRegistry registry;
+    private final ObjectProvider<BotCommandHandler> handlersProvider;
 
     @Override
     public String command() {
@@ -22,10 +23,11 @@ public class HelpCommandHandler implements BotCommandHandler {
     }
 
     @Override
-    public String handle(long chatId) {
-        return registry.all().stream()
+    public String handle(long chatId, String text) {
+        return handlersProvider
+                .orderedStream()
                 .sorted(Comparator.comparing(BotCommandHandler::command))
-                .map(h -> h.command() + " - " + h.description())
+                .map(handler -> handler.command() + " - " + handler.description())
                 .collect(Collectors.joining("\n"));
     }
 }

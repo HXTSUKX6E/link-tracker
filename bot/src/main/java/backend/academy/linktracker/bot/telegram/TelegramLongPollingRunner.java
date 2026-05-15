@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-@ConditionalOnProperty(name = "telegram.polling.enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(name = "app.telegram.polling.enabled", havingValue = "true", matchIfMissing = true)
 public class TelegramLongPollingRunner {
 
     private final TelegramBot bot;

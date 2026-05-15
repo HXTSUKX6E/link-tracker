@@ -18,6 +18,10 @@ public class CommandDispatcher {
         String cmd = text.split("\\s+")[0];
 
         BotCommandHandler handler = registry.find(cmd);
-        return handler != null ? handler.handle(chatId) : UNKNOWN;
+        return handler != null ? handler.handle(chatId, text) : UNKNOWN;
+    }
+
+    public boolean isKnownCommand(String text) {
+        return registry.find(text.split("\\s+")[0]) != null;
     }
 }

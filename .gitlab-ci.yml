@@ -51,4 +51,5 @@ test:
     - apk add --no-cache docker-cli
     - echo "$CI_JOB_TOKEN" | docker login gitlab.education.tbank.ru:443 -u gitlab-ci-token --password-stdin
   script:
+    - unset TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX
     - ./mvnw verify
