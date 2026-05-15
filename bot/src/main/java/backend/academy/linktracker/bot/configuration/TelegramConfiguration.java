@@ -2,14 +2,20 @@ package backend.academy.linktracker.bot.configuration;
 
 import backend.academy.linktracker.bot.properties.TelegramProperties;
 import com.pengrad.telegrambot.TelegramBot;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+@Slf4j
 @Configuration
 public class TelegramConfiguration {
 
     @Bean
     public TelegramBot telegramBot(TelegramProperties properties) {
+        log.info(
+                "Telegram token present: {}",
+                properties.getToken() != null && !properties.getToken().isBlank());
+        log.info("tg.apiUrl={}", properties.getUrl());
         var builder = new TelegramBot.Builder(properties.getToken())
                 .apiUrl(properties.getUrl())
                 .updateListenerSleep(properties.getUpdateListenerSleep().toMillis());
