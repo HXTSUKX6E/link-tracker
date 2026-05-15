@@ -12,7 +12,7 @@ import backend.academy.linktracker.scrapper.client.BotClient;
 import backend.academy.linktracker.scrapper.client.GithubClient;
 import backend.academy.linktracker.scrapper.client.StackoverflowClient;
 import backend.academy.linktracker.scrapper.domain.TrackedLink;
-import backend.academy.linktracker.scrapper.repository.InMemoryScrapperRepository;
+import backend.academy.linktracker.scrapper.repository.ScrapperRepository;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -21,7 +21,7 @@ class LinkUpdateSchedulerTest {
 
     @Test
     void handlesExternalApiErrorsWithoutCrash() {
-        InMemoryScrapperRepository repository = mock(InMemoryScrapperRepository.class);
+        ScrapperRepository repository = mock(ScrapperRepository.class);
         GithubClient githubClient = mock(GithubClient.class);
         StackoverflowClient stackoverflowClient = mock(StackoverflowClient.class);
         BotClient botClient = mock(BotClient.class);
@@ -41,7 +41,7 @@ class LinkUpdateSchedulerTest {
 
     @Test
     void sendsUpdateOnlyForChangedLinks() {
-        InMemoryScrapperRepository repository = mock(InMemoryScrapperRepository.class);
+        ScrapperRepository repository = mock(ScrapperRepository.class);
         GithubClient githubClient = mock(GithubClient.class);
         StackoverflowClient stackoverflowClient = mock(StackoverflowClient.class);
         BotClient botClient = mock(BotClient.class);
@@ -74,7 +74,7 @@ class LinkUpdateSchedulerTest {
 
     @Test
     void doesNotSendUpdateWhenTimestampNotChanged() {
-        InMemoryScrapperRepository repository = mock(InMemoryScrapperRepository.class);
+        ScrapperRepository repository = mock(ScrapperRepository.class);
         GithubClient githubClient = mock(GithubClient.class);
         StackoverflowClient stackoverflowClient = mock(StackoverflowClient.class);
         BotClient botClient = mock(BotClient.class);

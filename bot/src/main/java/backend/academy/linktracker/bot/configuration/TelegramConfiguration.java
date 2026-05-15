@@ -12,10 +12,12 @@ public class TelegramConfiguration {
 
     @Bean
     public TelegramBot telegramBot(TelegramProperties properties) {
-        log.info(
-                "Telegram token present: {}",
-                properties.getToken() != null && !properties.getToken().isBlank());
-        log.info("tg.apiUrl={}", properties.getUrl());
+        log.atInfo()
+                .addKeyValue(
+                        "tokenPresent",
+                        properties.getToken() != null && !properties.getToken().isBlank())
+                .log("Telegram token present");
+        log.atInfo().addKeyValue("tg.apiUrl", properties.getUrl()).log("Telegram API URL configured");
         var builder = new TelegramBot.Builder(properties.getToken())
                 .apiUrl(properties.getUrl())
                 .updateListenerSleep(properties.getUpdateListenerSleep().toMillis());
