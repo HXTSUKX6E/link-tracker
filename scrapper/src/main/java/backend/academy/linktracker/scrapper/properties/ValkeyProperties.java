@@ -10,5 +10,5 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "app.cache")
 public class ValkeyProperties {
 
-    private Duration linksTtl = Duration.ofMinutes(5);
+    private Duration linksTtl;
 }

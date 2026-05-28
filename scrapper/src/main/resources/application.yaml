@@ -56,3 +56,19 @@ app:
   cache:
     links-ttl: ${CACHE_LINKS_TTL:PT5M}
     client-side-enabled: ${CACHE_CLIENT_SIDE_ENABLED:true}
+  http-client:
+    connect-timeout: ${HTTP_CONNECT_TIMEOUT:3s}
+    read-timeout: ${HTTP_READ_TIMEOUT:5s}
+  retry:
+    max-attempts: ${RETRY_MAX_ATTEMPTS:3}
+    wait-duration: ${RETRY_WAIT_DURATION:500ms}
+    retryable-statuses: ${RETRY_STATUSES:500,502,503,504}
+  circuit-breaker:
+    sliding-window-size: ${CB_WINDOW_SIZE:10}
+    failure-rate-threshold: ${CB_FAILURE_RATE:50}
+    wait-duration-in-open-state: ${CB_WAIT_OPEN:10s}
+    permitted-calls-in-half-open-state: ${CB_HALF_OPEN_CALLS:3}
+  rate-limiter:
+    limit-for-period: ${RATE_LIMIT:20}
+    limit-refresh-period: ${RATE_REFRESH:1s}
+    timeout-duration: ${RATE_TIMEOUT:0s}

@@ -5,6 +5,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import backend.academy.linktracker.scrapper.dto.LinkUpdate;
 import com.github.tomakehurst.wiremock.WireMockServer;
@@ -89,13 +90,12 @@ class StackoverflowClientTest {
     }
 
     @Test
-    void returnsEmptyAndDoesNotThrowOn500() {
+    void throwsOn500() {
         stubFor(get(urlPathEqualTo("/questions/42/answers"))
                 .willReturn(aResponse().withStatus(500)));
 
-        List<LinkUpdate> results = client.fetchLatestAnswers(42L, Instant.EPOCH);
-
-        assertThat(results).isEmpty();
+        assertThatThrownBy(() -> client.fetchLatestAnswers(42L, Instant.EPOCH))
+                .isInstanceOf(org.springframework.web.client.HttpServerErrorException.class);
     }
 
     @Test

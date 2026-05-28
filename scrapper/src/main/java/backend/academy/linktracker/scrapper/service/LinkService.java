@@ -27,6 +27,7 @@ public class LinkService {
         chatRepository.registerChat(chatId);
     }
 
+    @CacheEvict(value = "links", key = "#chatId")
     public boolean deleteChat(long chatId) {
         return chatRepository.deleteChat(chatId);
     }

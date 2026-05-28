@@ -5,6 +5,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import backend.academy.linktracker.scrapper.dto.LinkUpdate;
 import com.github.tomakehurst.wiremock.WireMockServer;
@@ -97,13 +98,12 @@ class GithubClientTest {
     }
 
     @Test
-    void returnsEmptyAndDoesNotThrowOn500() {
+    void throwsOn500() {
         stubFor(get(urlPathEqualTo("/repos/owner/repo/issues"))
                 .willReturn(aResponse().withStatus(500)));
 
-        List<LinkUpdate> results = client.fetchLatestUpdates("owner", "repo", Instant.EPOCH);
-
-        assertThat(results).isEmpty();
+        assertThatThrownBy(() -> client.fetchLatestUpdates("owner", "repo", Instant.EPOCH))
+                .isInstanceOf(org.springframework.web.client.HttpServerErrorException.class);
     }
 
     @Test

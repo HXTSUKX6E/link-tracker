@@ -2,6 +2,8 @@ package backend.academy.linktracker.scrapper.client;
 
 import backend.academy.linktracker.scrapper.dto.LinkUpdate;
 import backend.academy.linktracker.scrapper.dto.LinkUpdate.UpdateType;
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import io.github.resilience4j.retry.annotation.Retry;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -24,33 +26,30 @@ public class StackoverflowClient {
 
     private final RestClient stackoverflowRestClient;
 
+    @Retry(name = "external")
+    @CircuitBreaker(name = "stackoverflow")
     public List<LinkUpdate> fetchLatestAnswers(long questionId, Instant since) {
-        try {
-            Map<String, Object> answerResponse = stackoverflowRestClient
-                    .get()
-                    .uri(ANSWERS_URI, questionId, since.getEpochSecond())
-                    .retrieve()
-                    .body(MAP_TYPE);
+        Map<String, Object> answerResponse = stackoverflowRestClient
+                .get()
+                .uri(ANSWERS_URI, questionId, since.getEpochSecond())
+                .retrieve()
+                .body(MAP_TYPE);
 
-            if (answerResponse == null) {
-                return List.of();
-            }
-            Object itemsObj = answerResponse.get("items");
-            if (!(itemsObj instanceof List<?> items) || items.isEmpty()) {
-                return List.of();
-            }
-
-            String questionTitle = fetchQuestionTitle(questionId);
-            return items.stream()
-                    .filter(i -> i instanceof Map<?, ?>)
-                    .map(i -> (Map<?, ?>) i)
-                    .map(answer -> buildUpdate(questionTitle, answer))
-                    .filter(u -> u.createdAt().isAfter(since))
-                    .toList();
-        } catch (Exception e) {
-            log.atWarn().addKeyValue("questionId", questionId).setCause(e).log("Failed to fetch StackOverflow answer");
+        if (answerResponse == null) {
             return List.of();
         }
+        Object itemsObj = answerResponse.get("items");
+        if (!(itemsObj instanceof List<?> items) || items.isEmpty()) {
+            return List.of();
+        }
+
+        String questionTitle = fetchQuestionTitle(questionId);
+        return items.stream()
+                .filter(i -> i instanceof Map<?, ?>)
+                .map(i -> (Map<?, ?>) i)
+                .map(answer -> buildUpdate(questionTitle, answer))
+                .filter(u -> u.createdAt().isAfter(since))
+                .toList();
     }
 
     private LinkUpdate buildUpdate(String questionTitle, Map<?, ?> answer) {
