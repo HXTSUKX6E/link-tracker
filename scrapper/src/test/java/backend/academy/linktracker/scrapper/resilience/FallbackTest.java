@@ -37,9 +37,6 @@ import org.springframework.test.context.TestPropertySource;
 import org.testcontainers.kafka.KafkaContainer;
 import org.wiremock.spring.EnableWireMock;
 
-/**
- * TC-5.1: При недоступности HTTP-транспорта используется Kafka. Ошибка не теряется молча.
- */
 @Tag("integration")
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
@@ -71,7 +68,6 @@ class FallbackTest {
 
     @BeforeEach
     void setUp() {
-        // Simulate bot HTTP endpoint being unavailable
         stubFor(post(urlPathEqualTo("/updates")).willReturn(aResponse().withStatus(503)));
 
         received = new ArrayBlockingQueue<>(10);

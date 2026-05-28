@@ -19,7 +19,6 @@ import org.springframework.web.client.RestClient;
 import org.wiremock.spring.EnableWireMock;
 import org.wiremock.spring.InjectWireMock;
 
-/** TC-1.1: Превышение времени ожидания — запрос завершается ошибкой быстрее, чем задержка сервера. */
 @EnableWireMock
 class TimeoutTest {
 

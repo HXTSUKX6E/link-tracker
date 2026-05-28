@@ -27,11 +27,6 @@ import org.springframework.web.client.RestClient;
 import org.wiremock.spring.EnableWireMock;
 import org.wiremock.spring.InjectWireMock;
 
-/**
- * TC-2.1: Retry на 5xx — запрос выполняется n раз, итоговый ответ успешный.
- * TC-2.2: Отсутствие Retry на 4xx — повторный запрос НЕ выполняется.
- * TC-2.3: Соблюдение интервала retry — constant backoff.
- */
 @EnableWireMock
 class RetryTest {
 
@@ -64,7 +59,6 @@ class RetryTest {
         retry = RetryRegistry.of(config).retry("test");
     }
 
-    /** TC-2.1: 500 → 500 → 200, итог — успешный ответ после 3 попыток. */
     @Test
     void tc21_retryOn5xx_eventuallySucceeds() {
         stubFor(get(urlPathMatching("/repos/.*"))
@@ -94,7 +88,6 @@ class RetryTest {
         verify(MAX_ATTEMPTS, getRequestedFor(urlPathMatching("/repos/.*")));
     }
 
-    /** TC-2.2: На 400 повторный запрос НЕ выполняется — только 1 попытка. */
     @Test
     void tc22_noRetryOn4xx() {
         stubFor(get(urlPathMatching("/repos/.*")).willReturn(aResponse().withStatus(400)));
@@ -107,7 +100,6 @@ class RetryTest {
         verify(1, getRequestedFor(urlPathMatching("/repos/.*")));
     }
 
-    /** TC-2.3: Constant backoff — интервал между попытками равен WAIT. */
     @Test
     void tc23_constantBackoffInterval() {
         stubFor(get(urlPathMatching("/repos/.*"))
@@ -133,10 +125,8 @@ class RetryTest {
                 .get();
         long elapsed = System.currentTimeMillis() - start;
 
-        // 2 wait intervals of WAIT ms each
         long expectedMin = WAIT.toMillis() * 2;
         assertThat(elapsed).isGreaterThanOrEqualTo(expectedMin);
-        // Must NOT be exponential — stays at constant WAIT, not WAIT*2 or more
         assertThat(elapsed).isLessThan(WAIT.toMillis() * 5);
     }
 }

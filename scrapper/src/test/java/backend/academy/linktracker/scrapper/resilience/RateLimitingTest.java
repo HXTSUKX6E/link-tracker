@@ -19,10 +19,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.test.web.servlet.MockMvc;
 
-/**
- * TC-3.1: При превышении лимита запросов с одного IP возвращается HTTP 429.
- * Запросы в пределах лимита обрабатываются успешно.
- */
 @Tag("integration")
 @SpringBootTest
 @Import({TestcontainersConfiguration.class, RateLimitingTest.TestRateLimiterConfig.class})
@@ -41,7 +37,7 @@ class RateLimitingTest {
         RateLimiterRegistry testRateLimiterRegistry() {
             RateLimiterConfig config = RateLimiterConfig.custom()
                     .limitForPeriod(LIMIT)
-                    .limitRefreshPeriod(Duration.ofMinutes(1)) // long period so limit doesn't reset during test
+                    .limitRefreshPeriod(Duration.ofMinutes(1))
                     .timeoutDuration(Duration.ZERO)
                     .build();
             return RateLimiterRegistry.of(config);
@@ -50,11 +46,9 @@ class RateLimitingTest {
 
     @Test
     void tc31_requestsWithinLimitSucceed_excessiveRequestsGet429() throws Exception {
-        // First LIMIT requests should succeed (chat must exist, so we get 404 not 429)
         AtomicInteger successCount = new AtomicInteger();
         AtomicInteger tooManyCount = new AtomicInteger();
 
-        // Register a chat first to have a valid endpoint to hit
         int total = LIMIT + 3;
         for (int i = 0; i < total; i++) {
             int status = mockMvc.perform(get("/links").header("Tg-Chat-Id", "999"))
@@ -69,9 +63,7 @@ class RateLimitingTest {
             }
         }
 
-        // First LIMIT requests go through (may be 404 since chat doesn't exist, but NOT 429)
         org.assertj.core.api.Assertions.assertThat(successCount.get()).isEqualTo(LIMIT);
-        // Remaining requests are rate-limited
         org.assertj.core.api.Assertions.assertThat(tooManyCount.get()).isEqualTo(total - LIMIT);
     }
 }

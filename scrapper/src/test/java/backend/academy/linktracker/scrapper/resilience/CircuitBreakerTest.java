@@ -25,16 +25,11 @@ import org.springframework.web.client.RestClient;
 import org.wiremock.spring.EnableWireMock;
 import org.wiremock.spring.InjectWireMock;
 
-/**
- * TC-4.1: Переход в OPEN после достижения failureRateThreshold.
- * TC-4.2: HALF-OPEN → CLOSED при успешных пробных вызовах.
- * TC-4.3: HALF-OPEN → OPEN при неуспешных пробных вызовах.
- */
 @EnableWireMock
 class CircuitBreakerTest {
 
     private static final int WINDOW_SIZE = 5;
-    private static final float FAILURE_RATE = 60f; // 60% = 3/5 failures open CB
+    private static final float FAILURE_RATE = 60f;
     private static final int HALF_OPEN_CALLS = 2;
     private static final Duration WAIT_OPEN = Duration.ofMillis(300);
 
@@ -65,12 +60,10 @@ class CircuitBreakerTest {
         return CircuitBreaker.decorateSupplier(cb, () -> rawClient.fetchLatestUpdates("o", "r", Instant.EPOCH));
     }
 
-    /** TC-4.1: Последующие вызовы завершаются мгновенно без обращения к сервису. */
     @Test
     void tc41_circuitOpensAfterFailureThreshold_thenFastFails() {
         stubFor(get(urlPathMatching("/repos/.*")).willReturn(aResponse().withStatus(500)));
 
-        // exhaust sliding window with failures
         for (int i = 0; i < WINDOW_SIZE; i++) {
             try {
                 decorated().get();
@@ -84,12 +77,10 @@ class CircuitBreakerTest {
         assertThatThrownBy(() -> decorated().get()).isInstanceOf(CallNotPermittedException.class);
         long elapsed = System.currentTimeMillis() - start;
 
-        assertThat(elapsed).isLessThan(100); // fast fail — no HTTP call
-        // WireMock should have received exactly WINDOW_SIZE calls (no more after OPEN)
+        assertThat(elapsed).isLessThan(100);
         verify(WINDOW_SIZE, getRequestedFor(urlPathMatching("/repos/.*")));
     }
 
-    /** TC-4.2: HALF-OPEN → CLOSED when probe calls succeed. */
     @Test
     void tc42_halfOpenToClosedOnSuccess() throws InterruptedException {
         stubFor(get(urlPathMatching("/repos/.*")).willReturn(aResponse().withStatus(500)));
@@ -104,7 +95,6 @@ class CircuitBreakerTest {
         assertThat(cb.getState()).isEqualTo(CircuitBreaker.State.OPEN);
         Thread.sleep(WAIT_OPEN.toMillis() + 100);
 
-        // Now serve 200 for the probe calls
         stubFor(get(urlPathMatching("/repos/.*"))
                 .willReturn(aResponse()
                         .withStatus(200)
@@ -118,7 +108,6 @@ class CircuitBreakerTest {
         assertThat(cb.getState()).isEqualTo(CircuitBreaker.State.CLOSED);
     }
 
-    /** TC-4.3: HALF-OPEN → OPEN when probe calls fail. */
     @Test
     void tc43_halfOpenToOpenOnFailure() throws InterruptedException {
         stubFor(get(urlPathMatching("/repos/.*")).willReturn(aResponse().withStatus(500)));
@@ -133,7 +122,6 @@ class CircuitBreakerTest {
         assertThat(cb.getState()).isEqualTo(CircuitBreaker.State.OPEN);
         Thread.sleep(WAIT_OPEN.toMillis() + 100);
 
-        // keep serving 500 during probe
         for (int i = 0; i < HALF_OPEN_CALLS; i++) {
             try {
                 decorated().get();
