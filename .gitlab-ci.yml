@@ -30,8 +30,11 @@ build:
       --projects '!build-report-aggregate' -am
   artifacts:
     paths:
-      - "*/target/"
-      - "target/"
+      - "*/target/classes/"
+      - "*/target/test-classes/"
+      - "*/target/generated-sources/"
+      - "*/target/generated-test-sources/"
+      - "*/target/maven-status/"
     expire_in: 1h
 
 lint:
