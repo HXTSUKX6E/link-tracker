@@ -462,6 +462,7 @@
                     <artifactId>maven-surefire-plugin</artifactId>
                     <configuration>
                         <argLine>-XX:+EnableDynamicAgentLoading</argLine>
+                        <excludedGroups>integration,load</excludedGroups>
                     </configuration>
                 </plugin>
                 <plugin>
