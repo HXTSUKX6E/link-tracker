@@ -28,14 +28,6 @@ build:
       -Denforcer.skip=true -Dflatten.skip=true
       -Dmodernizer.skip=true -Dspotbugs.skip=true -Dpmd.skip=true
       --projects '!build-report-aggregate' -am
-  artifacts:
-    paths:
-      - "*/target/classes/"
-      - "*/target/test-classes/"
-      - "*/target/generated-sources/"
-      - "*/target/generated-test-sources/"
-      - "*/target/maven-status/"
-    expire_in: 1h
 
 lint:
   stage: lint
