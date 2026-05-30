@@ -5,7 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.verify;
 
-import com.example.notification.LinkUpdateEvent;
+import com.example.notification.ProcessedUpdateEvent;
 import com.pengrad.telegrambot.TelegramBot;
 import java.time.Duration;
 import java.util.List;
@@ -54,11 +54,12 @@ class LinkUpdateConsumerTest {
 
     @Test
     void shouldConsumeKafkaMessageAndForwardToTelegram() {
-        var event = LinkUpdateEvent.newBuilder()
+        var event = ProcessedUpdateEvent.newBuilder()
                 .setId(1L)
                 .setUrl("https://github.com/test/repo")
                 .setDescription("New issue opened")
                 .setTgChatIds(List.of(100L, 200L))
+                .setPriority("NORMAL")
                 .build();
 
         kafkaTemplate.send(topic, String.valueOf(event.getId()), event);

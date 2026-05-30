@@ -46,6 +46,7 @@ public class RestBotClient implements BotNotifierClient {
                 .setUrl(request.url())
                 .setDescription(request.description())
                 .setTgChatIds(request.tgChatIds())
+                .setAuthor(request.author())
                 .build();
         kafkaTemplate.send(topic, String.valueOf(request.id()), event);
     }

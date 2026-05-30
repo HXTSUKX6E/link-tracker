@@ -1,6 +1,6 @@
 package backend.academy.linktracker.bot.configuration;
 
-import com.example.notification.LinkUpdateEvent;
+import com.example.notification.ProcessedUpdateEvent;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -33,7 +33,7 @@ public class KafkaConsumerConfiguration {
 
     @Bean
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public ConcurrentKafkaListenerContainerFactory<String, LinkUpdateEvent> kafkaListenerContainerFactory(
+    public ConcurrentKafkaListenerContainerFactory<String, ProcessedUpdateEvent> kafkaListenerContainerFactory(
             ConsumerFactory<Object, Object> consumerFactory, CommonErrorHandler kafkaErrorHandler) {
         var factory = new ConcurrentKafkaListenerContainerFactory();
         factory.setConsumerFactory(consumerFactory);

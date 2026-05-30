@@ -26,8 +26,8 @@ public class HttpLinkNotificationService implements LinkNotificationService {
     @Override
     public void sendUpdate(TrackedLink link, LinkUpdate update) {
         String description = buildDescription(update);
-        botNotifierClient.sendUpdate(
-                new LinkUpdateRequest(link.getId(), link.getUrl(), description, new ArrayList<>(link.getChatIds())));
+        botNotifierClient.sendUpdate(new LinkUpdateRequest(
+                link.getId(), link.getUrl(), description, new ArrayList<>(link.getChatIds()), update.author()));
         log.atInfo()
                 .addKeyValue("url", link.getUrl())
                 .addKeyValue("chatCount", link.getChatIds().size())

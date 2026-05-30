@@ -18,7 +18,28 @@ STACKOVERFLOW_KEY=<key>
 STACKOVERFLOW_ACCESS_KEY=<access-key>
 VALKEY_HOST=localhost
 VALKEY_PORT=6379
+
+# AI Agent — суммаризация через Hugging Face (опционально)
+HUGGING_FACE_API_KEY=<hf_...>
 ```
+
+### Переменные окружения
+
+|         Переменная         |         Сервис          |                            Назначение                            |
+|----------------------------|-------------------------|------------------------------------------------------------------|
+| `TELEGRAM_TOKEN`           | bot                     | Токен Telegram-бота                                              |
+| `SCRAPPER_DB_URL`          | scrapper                | JDBC URL PostgreSQL                                              |
+| `SCRAPPER_DB_USERNAME`     | scrapper                | Логин PostgreSQL                                                 |
+| `SCRAPPER_DB_PASSWORD`     | scrapper                | Пароль PostgreSQL                                                |
+| `GITHUB_TOKEN`             | scrapper                | Personal Access Token GitHub API                                 |
+| `STACKOVERFLOW_KEY`        | scrapper                | API-ключ StackExchange                                           |
+| `STACKOVERFLOW_ACCESS_KEY` | scrapper                | Access token StackExchange                                       |
+| `VALKEY_HOST`              | scrapper                | Хост Valkey/Redis                                                |
+| `VALKEY_PORT`              | scrapper                | Порт Valkey/Redis                                                |
+| `KAFKA_BOOTSTRAP_SERVERS`  | scrapper, bot, ai-agent | Адреса Kafka-брокеров                                            |
+| `SCHEMA_REGISTRY_URL`      | scrapper, bot, ai-agent | URL Confluent Schema Registry                                    |
+| `BOT_PROTOCOL`             | scrapper                | Протокол отправки в бот: `kafka-outbox`, `kafka`, `rest`, `grpc` |
+| `HUGGING_FACE_API_KEY`     | ai-agent                | API-ключ Hugging Face для суммаризации                           |
 
 Токен бота: **8535763156:AAFHtRpUuKkG8xRJtG_oVvwfw-PesGkeCYg**
 
@@ -39,6 +60,16 @@ mvn spring-boot:run
 **4. Для запуска всех тестов (e2e) необходим Docker Desktop.**
 
 Бот доступен: [@link_tracker_26_bot](https://t.me/link_tracker_26_bot)
+
+---
+
+## AI Agent Service
+
+```
+Scrapper → link.raw-updates → AI Agent → link.processed-updates → Bot
+```
+
+Фильтрация по стоп-словам, авторам и длине текста. Суммаризация через Hugging Face API (`facebook/bart-large-cnn`). Настройки — в `ai-agent/src/main/resources/application.yaml`.
 
 ---
 
