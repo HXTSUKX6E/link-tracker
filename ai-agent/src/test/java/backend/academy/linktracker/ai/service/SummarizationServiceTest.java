@@ -95,6 +95,9 @@ class SummarizationServiceTest {
         var hf = new AiAgentProperties.SummarizationProperties.HuggingFaceProperties(
                 apiKey, "http://localhost:" + port, "facebook/bart-large-cnn");
         var summarization = new AiAgentProperties.SummarizationProperties(threshold, hf);
-        return new AiAgentProperties(kafkaProps, filtering, summarization);
+        var prioritization = new AiAgentProperties.PrioritizationProperties(
+                List.of("critical", "urgent", "breaking", "security"), List.of("minor", "typo", "chore", "docs"));
+        var grouping = new AiAgentProperties.GroupingProperties(30000L);
+        return new AiAgentProperties(kafkaProps, filtering, summarization, prioritization, grouping);
     }
 }

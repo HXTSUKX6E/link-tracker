@@ -26,7 +26,10 @@ class FilterServiceTest {
         var hf = new AiAgentProperties.SummarizationProperties.HuggingFaceProperties(
                 "", "https://api-inference.huggingface.co", "facebook/bart-large-cnn");
         var summarization = new AiAgentProperties.SummarizationProperties(500, hf);
-        var props = new AiAgentProperties(kafkaProps, filtering, summarization);
+        var prioritization = new AiAgentProperties.PrioritizationProperties(
+                List.of("critical", "urgent", "breaking", "security"), List.of("minor", "typo", "chore", "docs"));
+        var grouping = new AiAgentProperties.GroupingProperties(30000L);
+        var props = new AiAgentProperties(kafkaProps, filtering, summarization, prioritization, grouping);
         filterService = new FilterService(props);
     }
 

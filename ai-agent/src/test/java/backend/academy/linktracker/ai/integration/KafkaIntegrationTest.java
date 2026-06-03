@@ -51,7 +51,8 @@ import org.testcontainers.utility.DockerImageName;
             "spring.kafka.producer.properties.schema.registry.url=mock://ai-agent-test",
             "spring.kafka.consumer.properties.schema.registry.url=mock://ai-agent-test",
             "ai-agent.kafka.raw-topic-replicas=1",
-            "ai-agent.kafka.processed-topic-replicas=1"
+            "ai-agent.kafka.processed-topic-replicas=1",
+            "ai-agent.grouping.window-ms=100"
         })
 class KafkaIntegrationTest {
 
@@ -130,17 +131,53 @@ class KafkaIntegrationTest {
         assertThat(processed).isNotNull();
         assertThat(processed.getId()).isEqualTo(42L);
         assertThat(processed.getUrl()).isEqualTo("https://github.com/test/repo");
-        assertThat(processed.getTgChatIds()).containsExactly(100L, 200L);
         assertThat(processed.getDescription()).isNotBlank();
+        assertThat(processed.getPriority()).isEqualTo("MEDIUM");
     }
 
     @Test
-    void tc11_shouldFilterOutUpdateWithStopWord() throws Exception {
+    void tc31_shouldPublishWithHighPriorityWhenDescriptionContainsHighKeyword() throws Exception {
+        var rawEvent = LinkUpdateEvent.newBuilder()
+                .setId(43L)
+                .setUrl("https://github.com/test/repo")
+                .setDescription("critical bug fix in authentication module causing security issue")
+                .setTgChatIds(List.of(300L))
+                .setAuthor("real-developer")
+                .build();
+
+        kafkaTemplate.send(rawTopic, String.valueOf(rawEvent.getId()), rawEvent);
+
+        var processed = receivedEvents.poll(20, TimeUnit.SECONDS);
+        assertThat(processed).isNotNull();
+        assertThat(processed.getId()).isEqualTo(43L);
+        assertThat(processed.getPriority()).isEqualTo("HIGH");
+    }
+
+    @Test
+    void tc31_shouldPublishWithLowPriorityWhenDescriptionContainsLowKeyword() throws Exception {
+        var rawEvent = LinkUpdateEvent.newBuilder()
+                .setId(44L)
+                .setUrl("https://github.com/test/repo")
+                .setDescription("fix typo in readme documentation file with enough length here")
+                .setTgChatIds(List.of(400L))
+                .setAuthor("real-developer")
+                .build();
+
+        kafkaTemplate.send(rawTopic, String.valueOf(rawEvent.getId()), rawEvent);
+
+        var processed = receivedEvents.poll(20, TimeUnit.SECONDS);
+        assertThat(processed).isNotNull();
+        assertThat(processed.getId()).isEqualTo(44L);
+        assertThat(processed.getPriority()).isEqualTo("LOW");
+    }
+
+    @Test
+    void tc32_shouldNotPublishFilteredUpdateWithStopWord() throws Exception {
         var rawEvent = LinkUpdateEvent.newBuilder()
                 .setId(99L)
                 .setUrl("https://github.com/test/repo")
                 .setDescription("This update contains spam content and should be filtered out completely")
-                .setTgChatIds(List.of(100L))
+                .setTgChatIds(List.of(500L))
                 .setAuthor("normal-user")
                 .build();
 

@@ -1,9 +1,7 @@
 package backend.academy.linktracker.ai.service;
 
 import backend.academy.linktracker.ai.configuration.AiAgentProperties;
-import backend.academy.linktracker.ai.kafka.ProcessedUpdateProducer;
 import com.example.notification.LinkUpdateEvent;
-import com.example.notification.ProcessedUpdateEvent;
 import java.util.ArrayList;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,7 +14,8 @@ public class UpdateProcessorService {
 
     private final FilterService filterService;
     private final SummarizationService summarizationService;
-    private final ProcessedUpdateProducer producer;
+    private final PrioritizationService prioritizationService;
+    private final GroupingService groupingService;
     private final AiAgentProperties properties;
 
     public void process(LinkUpdateEvent event) {
@@ -31,25 +30,22 @@ public class UpdateProcessorService {
             return;
         }
 
-        String processedDescription = maybeSupmarize(description);
+        String processedDescription = maybeSummarize(description);
+        Priority priority = prioritizationService.prioritize(processedDescription);
 
-        var processed = ProcessedUpdateEvent.newBuilder()
-                .setId(event.getId())
-                .setUrl(event.getUrl())
-                .setDescription(processedDescription)
-                .setTgChatIds(new ArrayList<>(event.getTgChatIds()))
-                .setPriority("NORMAL")
-                .build();
+        var update = new PrioritizedUpdate(
+                event.getId(), event.getUrl(), processedDescription, new ArrayList<>(event.getTgChatIds()), priority);
 
-        producer.publish(processed);
+        groupingService.buffer(update);
 
         log.atInfo()
                 .addKeyValue("id", event.getId())
+                .addKeyValue("priority", priority)
                 .addKeyValue("summarized", !processedDescription.equals(description))
-                .log("Update processed and forwarded");
+                .log("Update prioritized and buffered");
     }
 
-    private String maybeSupmarize(String description) {
+    private String maybeSummarize(String description) {
         int threshold = properties.summarization().threshold();
         if (description.length() > threshold) {
             return summarizationService.summarize(description);

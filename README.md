@@ -69,7 +69,7 @@ mvn spring-boot:run
 Scrapper → link.raw-updates → AI Agent → link.processed-updates → Bot
 ```
 
-Фильтрация по стоп-словам, авторам и длине текста. Суммаризация через Hugging Face API (`facebook/bart-large-cnn`). Настройки — в `ai-agent/src/main/resources/application.yaml`.
+Фильтрация → суммаризация (Hugging Face, `facebook/bart-large-cnn`) → приоритизация (HIGH/MEDIUM/LOW по ключевым словам) → группировка обновлений одного чата в окне `grouping.window-ms` (30 с). Настройки — в `ai-agent/src/main/resources/application.yaml`.
 
 ---
 
