@@ -1,5 +1,6 @@
 package backend.academy.linktracker.bot.telegram.command;
 
+import backend.academy.linktracker.bot.metrics.BotMetrics;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -9,16 +10,22 @@ public class CommandDispatcher {
             "Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд.";
 
     private final CommandRegistry registry;
+    private final BotMetrics botMetrics;
 
-    public CommandDispatcher(CommandRegistry registry) {
+    public CommandDispatcher(CommandRegistry registry, BotMetrics botMetrics) {
         this.registry = registry;
+        this.botMetrics = botMetrics;
     }
 
     public String dispatch(String text, long chatId) {
         String cmd = text.split("\\s+")[0];
 
         BotCommandHandler handler = registry.find(cmd);
-        return handler != null ? handler.handle(chatId, text) : UNKNOWN;
+        if (handler != null) {
+            botMetrics.incrementCommandRequests(cmd);
+            return handler.handle(chatId, text);
+        }
+        return UNKNOWN;
     }
 
     public boolean isKnownCommand(String text) {

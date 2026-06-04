@@ -2,6 +2,7 @@ package backend.academy.linktracker.scrapper.repository.impl.jdbc;
 
 import backend.academy.linktracker.scrapper.domain.TrackedLink;
 import backend.academy.linktracker.scrapper.exception.DuplicateLinkException;
+import backend.academy.linktracker.scrapper.metrics.ScrapperMetrics;
 import backend.academy.linktracker.scrapper.repository.ScrapperRepository;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -25,9 +26,11 @@ public class JdbcScrapperRepository implements ScrapperRepository {
     private static final TrackedLinkRowMapper LINK_ROW_MAPPER = TrackedLinkRowMapper.INSTANCE;
 
     private final NamedParameterJdbcTemplate jdbcTemplate;
+    private final ScrapperMetrics metrics;
 
-    public JdbcScrapperRepository(NamedParameterJdbcTemplate jdbcTemplate) {
+    public JdbcScrapperRepository(NamedParameterJdbcTemplate jdbcTemplate, ScrapperMetrics metrics) {
         this.jdbcTemplate = jdbcTemplate;
+        this.metrics = metrics;
     }
 
     @Override
@@ -128,25 +131,36 @@ public class JdbcScrapperRepository implements ScrapperRepository {
 
     @Override
     public List<TrackedLink> getLinksAfter(long afterId, int limit) {
-        return findLinks(
-                """
-            select l.id, l.url, l.tags, l."filters", l.last_updated_at, cl.chat_id
-            from links l
-            join chat_links cl on cl.link_id = l.id
-            where l.id in (
-                select id from links where id > :afterId order by id limit :limit
-            )
-            order by l.id
-            """, new MapSqlParameterSource().addValue("afterId", afterId).addValue("limit", limit));
+        long start = System.currentTimeMillis();
+        try {
+            return findLinks(
+                    """
+                select l.id, l.url, l.tags, l."filters", l.last_updated_at, cl.chat_id
+                from links l
+                join chat_links cl on cl.link_id = l.id
+                where l.id in (
+                    select id from links where id > :afterId order by id limit :limit
+                )
+                order by l.id
+                """,
+                    new MapSqlParameterSource().addValue("afterId", afterId).addValue("limit", limit));
+        } finally {
+            metrics.recordDbDuration(System.currentTimeMillis() - start);
+        }
     }
 
     @Override
     public void updateLastUpdatedAt(long linkId, Instant lastUpdatedAt) {
-        jdbcTemplate.update(
-                "update links set last_updated_at = :updatedAt where id = :linkId",
-                new MapSqlParameterSource()
-                        .addValue("updatedAt", Timestamp.from(lastUpdatedAt))
-                        .addValue("linkId", linkId));
+        long start = System.currentTimeMillis();
+        try {
+            jdbcTemplate.update(
+                    "update links set last_updated_at = :updatedAt where id = :linkId",
+                    new MapSqlParameterSource()
+                            .addValue("updatedAt", Timestamp.from(lastUpdatedAt))
+                            .addValue("linkId", linkId));
+        } finally {
+            metrics.recordDbDuration(System.currentTimeMillis() - start);
+        }
     }
 
     private Long upsertLink(String url, List<String> tags, List<String> filters) {

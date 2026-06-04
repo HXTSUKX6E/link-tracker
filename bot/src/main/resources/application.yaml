@@ -1,6 +1,26 @@
 server:
   port: 8080
 
+management:
+  server:
+    port: 8011
+  endpoints:
+    web:
+      base-path: /
+      exposure:
+        include: prometheus, health, info
+      path-mapping:
+        prometheus: metrics
+  endpoint:
+    prometheus:
+      enabled: true
+    health:
+      enabled: true
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
 spring:
   application:
     name: bot
@@ -57,3 +77,8 @@ app:
     failure-rate-threshold: ${CB_FAILURE_RATE:50}
     wait-duration-in-open-state: ${CB_WAIT_OPEN:10s}
     permitted-calls-in-half-open-state: ${CB_HALF_OPEN_CALLS:3}
+  metrics:
+    pushgateway:
+      enabled: ${PUSHGATEWAY_ENABLED:false}
+      base-url: ${PUSHGATEWAY_URL:http://localhost:9091}
+      push-rate: ${PUSHGATEWAY_PUSH_RATE:15000}

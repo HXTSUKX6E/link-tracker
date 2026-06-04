@@ -2,6 +2,8 @@ package backend.academy.linktracker.bot.telegram.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import backend.academy.linktracker.bot.metrics.BotMetrics;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.List;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,7 +51,8 @@ class CommandDispatcherTest {
         };
 
         CommandRegistry registry = new CommandRegistry(providerOf(List.of(start, help)));
-        dispatcher = new CommandDispatcher(registry);
+        BotMetrics botMetrics = new BotMetrics(new SimpleMeterRegistry());
+        dispatcher = new CommandDispatcher(registry, botMetrics);
     }
 
     @Test

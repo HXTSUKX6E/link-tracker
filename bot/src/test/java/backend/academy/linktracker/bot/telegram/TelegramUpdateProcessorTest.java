@@ -12,6 +12,7 @@ import backend.academy.linktracker.bot.client.ScrapperClient;
 import backend.academy.linktracker.bot.domain.ConversationState;
 import backend.academy.linktracker.bot.domain.UserState;
 import backend.academy.linktracker.bot.dto.AddLinkRequest;
+import backend.academy.linktracker.bot.metrics.BotMetrics;
 import backend.academy.linktracker.bot.repository.InMemoryUserStateRepository;
 import backend.academy.linktracker.bot.repository.UserStateRepository;
 import backend.academy.linktracker.bot.telegram.command.CommandDispatcher;
@@ -20,6 +21,7 @@ import com.pengrad.telegrambot.model.Chat;
 import com.pengrad.telegrambot.model.Message;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,7 +44,8 @@ class TelegramUpdateProcessorTest {
         dispatcher = mock(CommandDispatcher.class);
         stateRepository = new InMemoryUserStateRepository();
         scrapperClient = mock(ScrapperClient.class);
-        processor = new TelegramUpdateProcessor(bot, dispatcher, stateRepository, scrapperClient);
+        BotMetrics botMetrics = new BotMetrics(new SimpleMeterRegistry());
+        processor = new TelegramUpdateProcessor(bot, dispatcher, stateRepository, scrapperClient, botMetrics);
 
         when(bot.execute(any(SendMessage.class))).thenReturn(null);
     }

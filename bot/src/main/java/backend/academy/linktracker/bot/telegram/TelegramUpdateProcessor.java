@@ -5,6 +5,7 @@ import backend.academy.linktracker.bot.domain.ConversationState;
 import backend.academy.linktracker.bot.domain.UserState;
 import backend.academy.linktracker.bot.dto.AddLinkRequest;
 import backend.academy.linktracker.bot.dto.RemoveLinkRequest;
+import backend.academy.linktracker.bot.metrics.BotMetrics;
 import backend.academy.linktracker.bot.repository.UserStateRepository;
 import backend.academy.linktracker.bot.telegram.command.CommandDispatcher;
 import com.pengrad.telegrambot.TelegramBot;
@@ -28,17 +29,20 @@ public class TelegramUpdateProcessor {
     private final CommandDispatcher dispatcher;
     private final UserStateRepository userStateRepository;
     private final ScrapperClient scrapperClient;
+    private final BotMetrics botMetrics;
     private final Map<ConversationState, ConversationHandler> conversationHandlers;
 
     public TelegramUpdateProcessor(
             TelegramBot bot,
             CommandDispatcher dispatcher,
             UserStateRepository userStateRepository,
-            ScrapperClient scrapperClient) {
+            ScrapperClient scrapperClient,
+            BotMetrics botMetrics) {
         this.bot = bot;
         this.dispatcher = dispatcher;
         this.userStateRepository = userStateRepository;
         this.scrapperClient = scrapperClient;
+        this.botMetrics = botMetrics;
         this.conversationHandlers = createConversationHandlers();
     }
 
@@ -50,6 +54,8 @@ public class TelegramUpdateProcessor {
 
         long chatId = msg.chat().id();
         String text = msg.text().trim();
+
+        botMetrics.incrementTelegramRequests(text.startsWith("/"));
 
         try {
             String reply;

@@ -229,6 +229,121 @@ services:
     networks:
       - link-tracker-net
 
+  scrapper:
+    build:
+      context: .
+      dockerfile: scrapper/Dockerfile
+    container_name: link-tracker-scrapper
+    ports:
+      - "8081:8081"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      SCRAPPER_DB_URL: jdbc:postgresql://postgres:5432/scrapper
+      SCRAPPER_DB_USERNAME: postgres
+      SCRAPPER_DB_PASSWORD: postgres
+      KAFKA_BOOTSTRAP_SERVERS: kafka1:9092,kafka2:9092,kafka3:9092
+      SCHEMA_REGISTRY_URL: http://schema-registry:8082
+      VALKEY_HOST: valkey1
+      VALKEY_PORT: 6379
+      BOT_GRPC_HOST: bot
+      BOT_PROTOCOL: kafka-outbox
+      PUSHGATEWAY_ENABLED: "true"
+      PUSHGATEWAY_URL: http://pushgateway:9091
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka1:
+        condition: service_healthy
+      kafka2:
+        condition: service_healthy
+      kafka3:
+        condition: service_healthy
+      schema-registry:
+        condition: service_healthy
+      valkey-cluster-init:
+        condition: service_completed_successfully
+    networks:
+      - link-tracker-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  bot:
+    build:
+      context: .
+      dockerfile: bot/Dockerfile
+    container_name: link-tracker-bot
+    ports:
+      - "8080:8080"
+      - "8011:8011"
+      - "8090:8090"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      SCRAPPER_BASE_URL: http://scrapper:8081
+      KAFKA_BOOTSTRAP_SERVERS: kafka1:9092,kafka2:9092,kafka3:9092
+      SCHEMA_REGISTRY_URL: http://schema-registry:8082
+      PUSHGATEWAY_ENABLED: "true"
+      PUSHGATEWAY_URL: http://pushgateway:9091
+    depends_on:
+      scrapper:
+        condition: service_healthy
+    networks:
+      - link-tracker-net
+
+  pushgateway:
+    image: prom/pushgateway:latest
+    container_name: link-tracker-pushgateway
+    ports:
+      - "9091:9091"
+    networks:
+      - link-tracker-net
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: link-tracker-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.console.libraries=/usr/share/prometheus/console_libraries"
+      - "--web.console.templates=/usr/share/prometheus/consoles"
+      - "--web.enable-lifecycle"
+    networks:
+      - link-tracker-net
+    depends_on:
+      - scrapper
+      - bot
+
+  grafana:
+    image: grafana/grafana-oss:latest
+    container_name: link-tracker-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_FEATURE_TOGGLES_ENABLE: "alertingPreviewUpgrade"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks:
+      - link-tracker-net
+    depends_on:
+      - prometheus
+
 networks:
   link-tracker-net:
     driver: bridge
@@ -241,3 +356,5 @@ volumes:
   valkey1-data:
   valkey2-data:
   valkey3-data:
+  prometheus-data:
+  grafana-data:
