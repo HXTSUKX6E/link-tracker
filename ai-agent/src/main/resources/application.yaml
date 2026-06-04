@@ -48,3 +48,16 @@ ai-agent:
       api-key: ${HUGGING_FACE_API_KEY:}
       base-url: ${HUGGING_FACE_BASE_URL:https://api-inference.huggingface.co}
       model: ${HUGGING_FACE_MODEL:facebook/bart-large-cnn}
+  prioritization:
+    high-keywords:
+      - critical
+      - urgent
+      - breaking
+      - security
+    low-keywords:
+      - minor
+      - typo
+      - chore
+      - docs
+  grouping:
+    window-ms: 30000

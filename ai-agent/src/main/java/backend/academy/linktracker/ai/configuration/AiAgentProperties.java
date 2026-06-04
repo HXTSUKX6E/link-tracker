@@ -5,7 +5,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "ai-agent")
 public record AiAgentProperties(
-        KafkaProperties kafka, FilteringProperties filtering, SummarizationProperties summarization) {
+        KafkaProperties kafka,
+        FilteringProperties filtering,
+        SummarizationProperties summarization,
+        PrioritizationProperties prioritization,
+        GroupingProperties grouping) {
 
     public record KafkaProperties(
             String rawTopic,
@@ -23,4 +27,8 @@ public record AiAgentProperties(
     public record SummarizationProperties(int threshold, HuggingFaceProperties huggingFace) {
         public record HuggingFaceProperties(String apiKey, String baseUrl, String model) {}
     }
+
+    public record PrioritizationProperties(List<String> highKeywords, List<String> lowKeywords) {}
+
+    public record GroupingProperties(long windowMs) {}
 }
