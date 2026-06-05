@@ -46,10 +46,14 @@ HUGGING_FACE_API_KEY=<hf_...>
 **2. Запустить инфраструктуру через Docker Compose:**
 
 ```bash
+# Только инфраструктура (postgres, kafka, valkey, schema-registry)
+docker compose up -d postgres kafka1 kafka2 kafka3 schema-registry valkey1 valkey2 valkey3 valkey-cluster-init
+
+# Полный стек включая приложения и мониторинг
 docker compose up -d
 ```
 
-Это поднимет: PostgreSQL, Kafka (3 ноды), Schema Registry и **кластер Valkey из 3 нод**.
+Это поднимет: PostgreSQL, Kafka (3 ноды), Schema Registry, **кластер Valkey из 3 нод**, а также scrapper, bot, Prometheus и Grafana.
 
 **3. Запустить приложение:**
 
@@ -60,6 +64,30 @@ mvn spring-boot:run
 **4. Для запуска всех тестов (e2e) необходим Docker Desktop.**
 
 Бот доступен: [@link_tracker_26_bot](https://t.me/link_tracker_26_bot)
+
+---
+
+## Мониторинг (Prometheus + Grafana)
+
+|   Сервис   |                     URL                      |
+|------------|----------------------------------------------|
+| scrapper   | `:8081/metrics`                              |
+| bot        | `:8011/metrics` (выделенный management-порт) |
+| Prometheus | `localhost:9090`                             |
+| Grafana    | `localhost:3000` (admin/admin)               |
+
+### Кастомные метрики
+
+**Scrapper:** `links_on_track_total` (Gauge, по доменам github/stackoverflow), `request_duration_ms` (Histogram, scope: external\_source/database), `api_requests_total` (Counter).
+
+**Bot:** `telegram_requests_total` (Counter, label `request_type=command|message`), `command_requests_total` (Counter, label `command`), `command_duration_ms` (Histogram, вызовы Scrapper API), `sent_notification_total` (Counter).
+
+### Дашборды Grafana
+
+- **Standard Metrics (RED)** — параметр `application` (bot/scrapper): Rate, Errors, Duration (P50/P95/P99), JVM Heap и Non-Heap память
+- **Business Metrics** — фильтр по приложению: сообщения/с, активные ссылки по доменам, перцентили latency scrape-операций и команд бота, счётчики уведомлений
+
+PromQL-запросы для всех визуализаций — [`example_pql.txt`](./example_pql.txt). Настроен Grafana Alert на высокое потребление JVM Heap (>512 МБ).
 
 ---
 

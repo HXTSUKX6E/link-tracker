@@ -1,6 +1,7 @@
 package backend.academy.linktracker.bot.grpc;
 
 import backend.academy.linktracker.bot.dto.LinkUpdate;
+import backend.academy.linktracker.bot.metrics.BotMetrics;
 import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.request.SendMessage;
 import java.util.List;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Component;
 public class TelegramUpdateNotifier implements UpdateNotifier {
 
     private final TelegramBot bot;
+    private final BotMetrics botMetrics;
 
     @Override
     public void notifyUpdate(LinkUpdate update) {
@@ -22,6 +24,7 @@ public class TelegramUpdateNotifier implements UpdateNotifier {
         for (Long chatId : chatIds) {
             try {
                 bot.execute(new SendMessage(chatId.longValue(), "Обнаружено обновление: " + update.url()));
+                botMetrics.incrementSentNotifications();
             } catch (Exception e) {
                 log.atWarn()
                         .addKeyValue("chatId", chatId)

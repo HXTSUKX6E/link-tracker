@@ -1,6 +1,24 @@
 server:
   port: 8081
 
+management:
+  endpoints:
+    web:
+      base-path: /
+      exposure:
+        include: prometheus, health, info
+      path-mapping:
+        prometheus: metrics
+  endpoint:
+    prometheus:
+      enabled: true
+    health:
+      enabled: true
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
 spring:
   application:
     name: scrapper
@@ -72,3 +90,8 @@ app:
     limit-for-period: ${RATE_LIMIT:20}
     limit-refresh-period: ${RATE_REFRESH:1s}
     timeout-duration: ${RATE_TIMEOUT:0s}
+  metrics:
+    pushgateway:
+      enabled: ${PUSHGATEWAY_ENABLED:false}
+      base-url: ${PUSHGATEWAY_URL:http://localhost:9091}
+      push-rate: ${PUSHGATEWAY_PUSH_RATE:15000}

@@ -2,6 +2,7 @@ package backend.academy.linktracker.scrapper.service.checker;
 
 import backend.academy.linktracker.scrapper.client.StackoverflowClient;
 import backend.academy.linktracker.scrapper.dto.LinkUpdate;
+import backend.academy.linktracker.scrapper.metrics.ScrapperMetrics;
 import backend.academy.linktracker.scrapper.service.LinkUpdateChecker;
 import backend.academy.linktracker.scrapper.util.LinkUrlParser;
 import java.time.Instant;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Component;
 public class StackOverflowLinkUpdateChecker implements LinkUpdateChecker {
 
     private final StackoverflowClient stackoverflowClient;
+    private final ScrapperMetrics metrics;
 
     @Override
     public boolean supports(String url) {
@@ -27,6 +29,11 @@ public class StackOverflowLinkUpdateChecker implements LinkUpdateChecker {
         if (questionId.isEmpty()) {
             return List.of();
         }
-        return stackoverflowClient.fetchLatestAnswers(questionId.getAsLong(), since);
+        long start = System.currentTimeMillis();
+        try {
+            return stackoverflowClient.fetchLatestAnswers(questionId.getAsLong(), since);
+        } finally {
+            metrics.recordStackoverflowDuration(System.currentTimeMillis() - start);
+        }
     }
 }
