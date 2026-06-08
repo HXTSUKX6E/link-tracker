@@ -1,7 +1,9 @@
 package backend.academy.linktracker.bot.configuration;
 
+import backend.academy.linktracker.bot.properties.BackoffStrategy;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
+import io.github.resilience4j.core.IntervalFunction;
 import io.github.resilience4j.retry.RetryConfig;
 import io.github.resilience4j.retry.RetryRegistry;
 import java.time.Duration;
@@ -19,6 +21,18 @@ public class Resilience4jConfiguration {
     @Value("${app.retry.wait-duration:500ms}")
     private Duration waitDuration;
 
+    @Value("${app.retry.backoff-strategy:EXPONENTIAL}")
+    private BackoffStrategy backoffStrategy;
+
+    @Value("${app.retry.multiplier:2.0}")
+    private double multiplier;
+
+    @Value("${app.retry.max-wait-duration:10s}")
+    private Duration maxWaitDuration;
+
+    @Value("${app.retry.randomization-factor:0.5}")
+    private double randomizationFactor;
+
     @Value("${app.circuit-breaker.sliding-window-size:10}")
     private int slidingWindowSize;
 
@@ -35,10 +49,20 @@ public class Resilience4jConfiguration {
     public RetryRegistry retryRegistry() {
         RetryConfig config = RetryConfig.custom()
                 .maxAttempts(maxAttempts)
-                .waitDuration(waitDuration)
+                .intervalFunction(intervalFunction())
                 .retryOnException(ex -> ex instanceof HttpServerErrorException)
                 .build();
         return RetryRegistry.of(config);
+    }
+
+    private IntervalFunction intervalFunction() {
+        return switch (backoffStrategy) {
+            case CONSTANT -> IntervalFunction.of(waitDuration);
+            case EXPONENTIAL -> IntervalFunction.ofExponentialBackoff(waitDuration, multiplier, maxWaitDuration);
+            case EXPONENTIAL_RANDOM ->
+                IntervalFunction.ofExponentialRandomBackoff(
+                        waitDuration, multiplier, randomizationFactor, maxWaitDuration);
+        };
     }
 
     @Bean

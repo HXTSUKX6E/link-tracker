@@ -28,7 +28,7 @@ public class Resilience4jConfiguration {
         var retryable = new HashSet<>(props.getRetryableStatuses());
         RetryConfig config = RetryConfig.custom()
                 .maxAttempts(props.getMaxAttempts())
-                .waitDuration(props.getWaitDuration())
+                .intervalFunction(props.toIntervalFunction())
                 .retryOnException(ex -> {
                     if (ex instanceof HttpServerErrorException e) {
                         return retryable.contains(e.getStatusCode().value());

@@ -51,6 +51,11 @@ app:
   retry:
     max-attempts: ${RETRY_MAX_ATTEMPTS:3}
     wait-duration: ${RETRY_WAIT_DURATION:500ms}
+    # Backoff strategy between attempts: CONSTANT | EXPONENTIAL | EXPONENTIAL_RANDOM
+    backoff-strategy: ${RETRY_BACKOFF_STRATEGY:EXPONENTIAL}
+    multiplier: ${RETRY_BACKOFF_MULTIPLIER:2.0}
+    max-wait-duration: ${RETRY_MAX_WAIT_DURATION:10s}
+    randomization-factor: ${RETRY_RANDOMIZATION_FACTOR:0.5}
 
   circuit-breaker:
     sliding-window-size: ${CB_WINDOW_SIZE:10}
