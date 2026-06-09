@@ -4,6 +4,24 @@ server:
 spring:
   application:
     name: bot
+  config:
+    import: optional:file:../.env[.properties]
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: bot-consumers
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: io.confluent.kafka.serializers.KafkaAvroDeserializer
+        specific.avro.reader: true
+        schema.registry.url: ${SCHEMA_REGISTRY_URL:http://localhost:8082}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
+      properties:
+        schema.registry.url: ${SCHEMA_REGISTRY_URL:http://localhost:8082}
 
 app:
   telegram:
@@ -11,3 +29,36 @@ app:
     token: ${TELEGRAM_TOKEN} # Use env variable. DO NOT KEEP TOKEN HERE
     update-listener-sleep: 1s
     debug: false
+    polling:
+      enabled: true
+
+  scrapper:
+    base-url: ${SCRAPPER_BASE_URL:http://localhost:8081}
+
+  grpc:
+    port: ${BOT_GRPC_PORT:8090}
+
+  kafka:
+    topic: link-updates
+    consumer:
+      max-attempts: 3
+      backoff-interval: 1000
+
+  http-client:
+    connect-timeout: ${HTTP_CONNECT_TIMEOUT:3s}
+    read-timeout: ${HTTP_READ_TIMEOUT:5s}
+
+  retry:
+    max-attempts: ${RETRY_MAX_ATTEMPTS:3}
+    wait-duration: ${RETRY_WAIT_DURATION:500ms}
+    # Backoff strategy between attempts: CONSTANT | EXPONENTIAL | EXPONENTIAL_RANDOM
+    backoff-strategy: ${RETRY_BACKOFF_STRATEGY:EXPONENTIAL}
+    multiplier: ${RETRY_BACKOFF_MULTIPLIER:2.0}
+    max-wait-duration: ${RETRY_MAX_WAIT_DURATION:10s}
+    randomization-factor: ${RETRY_RANDOMIZATION_FACTOR:0.5}
+
+  circuit-breaker:
+    sliding-window-size: ${CB_WINDOW_SIZE:10}
+    failure-rate-threshold: ${CB_FAILURE_RATE:50}
+    wait-duration-in-open-state: ${CB_WAIT_OPEN:10s}
+    permitted-calls-in-half-open-state: ${CB_HALF_OPEN_CALLS:3}
