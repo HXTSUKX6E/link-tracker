@@ -43,7 +43,7 @@ app:
     grpc-host: ${BOT_GRPC_HOST:localhost}
     grpc-port: ${BOT_GRPC_PORT:8090}
   kafka:
-    topic: link-updates
+    topic: link.raw-updates
     topic-partitions: 3
     topic-replicas: 3
   outbox:

@@ -53,6 +53,7 @@ public class OutboxPoller {
                 .setUrl(request.url())
                 .setDescription(request.description())
                 .setTgChatIds(request.tgChatIds())
+                .setAuthor(request.author())
                 .build();
         kafkaTemplate.send(topic, String.valueOf(event.getAggregateId()), avroEvent);
         log.atInfo()

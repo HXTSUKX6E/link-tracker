@@ -39,7 +39,7 @@ app:
     port: ${BOT_GRPC_PORT:8090}
 
   kafka:
-    topic: link-updates
+    topic: link.processed-updates
     consumer:
       max-attempts: 3
       backoff-interval: 1000
